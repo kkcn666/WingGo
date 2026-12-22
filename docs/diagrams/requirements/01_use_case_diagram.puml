@@ -1,0 +1,104 @@
+﻿@startuml 01_use_case_diagram
+title 图 2-1 翼递 WingGo 用例图（三类参与者、系统边界与 include / extend 关系）
+' 编号与正文 UC-01～UC-24 一致；<<include>> / <<extend>> 的用法见正文 §5.3。
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+skinparam actorStyle awesome
+skinparam actorBackgroundColor #E8F4F8
+skinparam actorBorderColor #1F5F7A
+skinparam usecaseBackgroundColor #F7FCFD
+skinparam usecaseBorderColor #2B7A8C
+skinparam usecaseFontSize 13
+skinparam rectangleBorderColor #1F5F7A
+skinparam rectangleBackgroundColor #FBFDFE
+skinparam rectangleFontSize 15
+skinparam arrowColor #5C6F82
+skinparam arrowFontSize 10
+skinparam nodesep 18
+skinparam ranksep 40
+
+actor "消费者\nCUSTOMER\n（移动 H5）" as Customer
+actor "商家\nMERCHANT\n（PC 工作台）" as Merchant
+actor "平台管理员\nADMIN\n（PC 管理/调度）" as Admin
+
+rectangle "系统边界｜翼递 WingGo 无人机外卖配送平台" {
+  usecase "UC-01 注册、登录与身份认证" as UC01
+  usecase "UC-02 维护收货地址" as UC02
+  usecase "UC-03 浏览菜单与管理购物车" as UC03
+  usecase "UC-04 提交订单并模拟支付" as UC04
+  usecase "UC-05 查看订单与配送追踪" as UC05
+  usecase "UC-06 确认收货" as UC06
+  usecase "UC-07 评价订单" as UC07
+  usecase "UC-08 申请商家入驻" as UC08
+  usecase "UC-09 取消订单" as UC09
+  usecase "UC-10 商家接单、拒单与上报出餐" as UC10
+  usecase "UC-11 管理分类、菜品与上下架" as UC11
+  usecase "UC-12 查看本店订单、追踪与评价摘要" as UC12
+  usecase "UC-13 审核商家入驻与菜品" as UC13
+  usecase "UC-14 自动派单" as UC14
+  usecase "UC-15 人工选择候选无人机派单" as UC15
+  usecase "UC-16 手动推进配送状态与查看模拟轨迹" as UC16
+  usecase "UC-17 登记配送异常" as UC17
+  usecase "UC-18 恢复或关闭配送异常" as UC18
+  usecase "UC-19 管理机队与机巢" as UC19
+  usecase "UC-20 查看运营数据看板" as UC20
+  usecase "UC-21 校验可售性并重算订单金额" as UC21
+  usecase "UC-22 校验状态迁移并写入状态日志" as UC22
+  usecase "UC-23 计算候选无人机与派单解释" as UC23
+  usecase "UC-24 读取时间线与模拟轨迹" as UC24
+}
+
+Customer --> UC01
+Customer --> UC02
+Customer --> UC03
+Customer --> UC04
+Customer --> UC05
+Customer --> UC06
+Customer --> UC07
+Customer --> UC08
+Customer --> UC09
+
+Merchant --> UC01
+Merchant --> UC10
+Merchant --> UC11
+Merchant --> UC12
+
+Admin --> UC01
+Admin --> UC09
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+Admin --> UC17
+Admin --> UC18
+Admin --> UC19
+Admin --> UC20
+
+UC04 ..> UC21 : <<include>>
+UC05 ..> UC24 : <<include>>
+UC06 ..> UC22 : <<include>>
+UC09 ..> UC22 : <<include>>
+UC10 ..> UC22 : <<include>>
+UC14 ..> UC23 : <<include>>
+UC14 ..> UC22 : <<include>>
+UC15 ..> UC23 : <<include>>
+UC15 ..> UC22 : <<include>>
+UC16 ..> UC24 : <<include>>
+UC16 ..> UC22 : <<include>>
+UC17 ..> UC22 : <<include>>
+UC18 ..> UC22 : <<include>>
+
+UC07 .> UC06 : <<extend>>\n[确认收货后可评价，非必做]
+UC09 .> UC05 : <<extend>>\n[允许取消的状态下]
+UC15 .> UC14 : <<extend>>\n[无候选或调度员改人工选机]
+UC17 .> UC16 : <<extend>>\n[推进/调度中发现异常]
+UC18 .> UC17 : <<extend>>\n[登记后恢复或关闭]
+
+legend bottom
+  <<include>>：基用例每次执行都执行被包含用例，被包含用例不是独立用户目标；<<extend>>：扩展用例在扩展点条件成立时可选插入基用例，箭头由扩展用例指向基用例。
+  说明：状态变更类用例（UC-06、UC-09、UC-10、UC-14、UC-15、UC-16、UC-17、UC-18）均经 UC-22 校验并写状态日志；完整规则、验收与追溯见 docs/02 §5、§8、§9。
+endlegend
+@enduml

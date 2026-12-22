@@ -1,0 +1,130 @@
+/* ===================== Vant 全局覆盖（保持 430px 移动视口与大圆角语言） ===================== */
+
+/* 底部弹层：桌面端随 App 居中，限制在 430px 手机宽度内（不依赖 transform，兼容 Vant 滑入动画） */
+body .van-popup--bottom {
+  right: 0;
+  left: 0;
+  width: 100%;
+  max-width: var(--wg-app-max);
+  margin-right: auto;
+  margin-left: auto;
+  background: transparent;
+}
+
+body .van-popup--center {
+  max-width: calc(100vw - 32px);
+}
+
+/* 遮罩 */
+body .van-overlay {
+  background: var(--van-overlay-background);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* Dialog：更大圆角、适中留白、按钮触控 ≥ 50px */
+body .van-dialog {
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: var(--wg-shadow-pop);
+}
+
+body .van-dialog__header {
+  padding: 24px 22px 10px;
+  color: var(--wg-ink);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+body .van-dialog__message {
+  padding: 0 22px 20px;
+  color: var(--wg-text);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+body .van-dialog__message--has-title {
+  padding-top: 0;
+}
+
+body .van-dialog__footer {
+  padding: 0 8px 8px;
+}
+
+body .van-dialog__footer::after {
+  display: none;
+}
+
+body .van-dialog__footer .van-button {
+  height: 52px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+body .van-dialog__footer .van-button--large {
+  height: 52px;
+}
+
+body .van-dialog__footer .van-hairline--top::after {
+  display: none;
+}
+
+body .van-dialog__footer .van-button--default {
+  color: var(--wg-muted);
+  background: transparent;
+}
+
+body .van-dialog__footer .van-button--primary {
+  margin: 0 8px 0 0;
+}
+
+body .van-dialog__cancel,
+body .van-dialog__confirm {
+  border-radius: 16px;
+}
+
+/* Toast：与整体深青墨色一致，居中胶囊 */
+body .van-toast {
+  max-width: min(82vw, 340px);
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--van-toast-background);
+  font-size: 14px;
+  line-height: 1.45;
+  word-break: break-word;
+  box-shadow: 0 18px 40px -16px rgba(3, 28, 25, 0.5);
+}
+
+body .van-toast--text {
+  min-width: 0;
+  padding: 11px 16px;
+}
+
+body .van-toast--icon {
+  min-width: 96px;
+  padding: 16px 14px 12px;
+}
+
+body .van-toast__text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+body .van-toast--text .van-toast__text {
+  margin-top: 0;
+}
+
+/* 下拉刷新 */
+body .van-pull-refresh__head {
+  color: var(--wg-muted);
+  font-size: 12px;
+}
+
+/* 通用淡入（仅 opacity，避免给 fixed 子元素制造包含块） */
+body .van-popup {
+  will-change: auto;
+}

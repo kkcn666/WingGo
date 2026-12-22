@@ -1,0 +1,59 @@
+﻿@startuml 07_task_state
+title 图 2-7 翼递 WingGo 配送任务状态机（delivery_task）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam stateBackgroundColor #F7FCFD
+skinparam stateBorderColor #1F6F8B
+skinparam stateFontSize 12
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+skinparam noteBackgroundColor #FFFDF5
+skinparam noteBorderColor #C9B27C
+skinparam noteFontSize 11
+
+state "待装\nLOADING" as LOADING #F3FAFC
+state "配送中\nDELIVERING" as DELIVERING #EEF8FB
+state "降落中\nLANDING" as LANDING #EEF8FB
+state "返航中\nRETURNING" as RETURNING #EEF8FB
+state "充电中\nCHARGING" as CHARGING #FFF7E6
+state "已完成\nCOMPLETED" as COMPLETED #EAF7EF
+state "已取消\nCANCELLED" as CANCELLED #F2F3F4
+state "异常\nEXCEPTION" as EXCEPTION #FFF3E8
+
+[*] --> LOADING : 派单成功创建任务\n生成 taskNo；active_order_id = order_id（唯一）
+LOADING --> DELIVERING : START_DELIVERY
+DELIVERING --> LANDING : BEGIN_LANDING
+LANDING --> RETURNING : CONFIRM_DELIVERED
+RETURNING --> CHARGING : CONFIRM_RETURNED
+CHARGING --> COMPLETED : COMPLETE_CHARGING
+LOADING --> CANCELLED : 取消订单（ASSIGNED 且未起飞）\n或 REOPEN 时旧任务取消
+LOADING --> EXCEPTION : 登记异常（ASSIGNED / LOADING 阶段）
+DELIVERING --> EXCEPTION : 登记异常（空中异常）
+LANDING --> EXCEPTION : 登记异常（空中异常）
+EXCEPTION --> CANCELLED : CLOSE 关闭异常\n或 REOPEN 时旧任务取消
+COMPLETED --> [*]
+CANCELLED --> [*]
+
+note bottom of LOADING
+  活跃任务：LOADING / DELIVERING / LANDING / RETURNING / CHARGING
+  五态下生成列 active_order_id 非空，唯一索引 uk_task_active_order
+  保证同一订单最多一个活跃任务；历史任务保留，可多条。
+  同一订单重复派单返回幂等结果，不新建任务。
+end note
+
+note bottom of EXCEPTION
+  异常任务由管理员登记异常产生；订单为 EXCEPTION 时：
+  READY 阶段异常无任务；ASSIGNED/LOADING 阶段异常任务为 EXCEPTION；
+  DELIVERING/LANDING 阶段异常任务为 EXCEPTION，无人机安全返航。
+  REOPEN 仅 recoverable=true；CLOSE 一律写模拟 refundNo。
+end note
+
+note bottom of RETURNING
+  配送任务与无人机状态一一映射：
+  LOADING 对应无人机 LOADING，DELIVERING 对应 DELIVERING，LANDING 对应 LANDING，
+  RETURNING 对应 RETURNING，CHARGING 对应 CHARGING，COMPLETED 对应无人机 STANDBY。
+end note
+@enduml

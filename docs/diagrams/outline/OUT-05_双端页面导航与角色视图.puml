@@ -1,0 +1,68 @@
+@startuml OUT-05_双端页面导航与角色视图
+!pragma layout smetana
+title 图 OUT-05 双端页面导航与角色视图（P-01～P-11 / H-01～H-11）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "PC 端 winggo-pc-web｜Element Plus，≥1200px 左侧导航，768–1199px 折叠紧凑" as PC {
+  rectangle "P-01 登录\n/login\nADMIN / MERCHANT" as P01
+  package "ADMIN 管理员｜/admin/*" as PADMIN {
+    rectangle "P-02 运营概览\n/admin/overview" as P02
+    rectangle "P-03 商家审核\n/admin/merchants" as P03
+    rectangle "P-04 菜品审核\n/admin/dishes" as P04
+    rectangle "P-05 订单总览\n/admin/orders" as P05
+    rectangle "P-06 调度中心\n/admin/dispatch" as P06
+    rectangle "P-07 机队与机巢\n/admin/fleet" as P07
+    rectangle "P-08 数据看板\n/admin/dashboard" as P08
+  }
+  package "MERCHANT 商家｜/merchant/*" as PMERCHANT {
+    rectangle "P-09 接单工作台\n/merchant/workbench" as P09
+    rectangle "P-10 菜品管理\n/merchant/dishes" as P10
+    rectangle "P-11 店铺信息\n/merchant/shop" as P11
+  }
+}
+
+package "移动 H5 winggo-mobile-web｜Vant 4，375–430px 单列，底部 Tabbar" as MOBILE {
+  rectangle "H-01 登录\n/login" as H01
+  rectangle "H-02 注册\n/register" as H02
+  rectangle "H-03 首页菜单\n/home（Tab：首页）" as H03
+  rectangle "H-04 菜品详情\n/dish/:id" as H04
+  rectangle "H-05 购物车\n/cart" as H05
+  rectangle "H-06 确认订单\n/checkout" as H06
+  rectangle "H-07 订单列表\n/orders（Tab：订单）" as H07
+  rectangle "H-08 订单详情与追踪\n/orders/:id" as H08
+  rectangle "H-09 评价\n/review/:orderId" as H09
+  rectangle "H-10 我的\n/profile（Tab：我的）" as H10
+  rectangle "H-11 地址管理\n/address" as H11
+}
+
+P01 --> P02 : ADMIN 登录成功
+P01 --> P09 : MERCHANT 登录成功
+P01 ..> H01 : CUSTOMER 请前往 /m/
+PADMIN ..> P01 : 401 清除 token
+PMERCHANT ..> P01 : 401 清除 token
+H01 --> H03 : CUSTOMER 登录成功
+H02 --> H01 : 注册成功
+H03 --> H04 : 点菜品
+H04 --> H05 : 加入购物车
+H05 --> H06 : 去结算
+H06 --> H08 : 模拟支付成功
+H07 --> H08 : 点订单卡片
+H08 --> H09 : COMPLETED 且未评价
+H03 --> H10 : 底部 Tab
+H07 --> H10 : 底部 Tab
+H10 --> H11 : 地址管理
+H10 --> H01 : 退出登录
+
+note bottom of PC
+  路由守卫：未登录 → /login；CUSTOMER 禁止进入 PC；
+  MERCHANT 仅 /merchant/*；ADMIN 仅 /admin/*；根路径按角色重定向。
+end note
+note bottom of MOBILE
+  未登录访问购物车/订单/我的 → 登录并回原页；
+  底部 Tab：首页 H-03 / 订单 H-07 / 我的 H-10；
+  可选 H-12 商家入驻申请（契约未冻结路由，非必做）。
+end note
+@enduml

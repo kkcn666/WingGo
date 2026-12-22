@@ -1,0 +1,47 @@
+@startuml DET-05_配送任务状态图
+title 图 DET-05 配送任务状态迁移图（delivery_task.status，8 态，M-05 / M-07）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam stateBackgroundColor #F7FAFC
+skinparam stateBorderColor #2C5282
+skinparam arrowColor #2D3748
+skinparam roundcorner 10
+
+state "LOADING\n待装" as LOADING
+state "DELIVERING\n配送中" as DELIVERING
+state "LANDING\n降落中" as LANDING
+state "RETURNING\n返航中" as RETURNING
+state "CHARGING\n充电中" as CHARGING
+state "COMPLETED\n已完成" as COMPLETED
+state "CANCELLED\n已取消" as CANCELLED
+state "EXCEPTION\n异常" as EXCEPTION
+
+[*] --> LOADING : 派单成功创建\n（task_no 唯一；active_order_id 生成列唯一）
+LOADING --> DELIVERING : START_DELIVERY（ORDER_DISPATCHED 后）
+LOADING --> CANCELLED : ORDER_CANCELLED（无人机仍 LOADING，未起飞）
+LOADING --> EXCEPTION : ORDER_EXCEPTION（ASSIGNED/LOADING 阶段）
+DELIVERING --> LANDING : BEGIN_LANDING
+DELIVERING --> EXCEPTION : ORDER_EXCEPTION（空中异常）
+LANDING --> RETURNING : CONFIRM_DELIVERED
+LANDING --> EXCEPTION : ORDER_EXCEPTION（降落阶段）
+RETURNING --> CHARGING : CONFIRM_RETURNED
+RETURNING --> CANCELLED : EXCEPTION_CLOSED
+CHARGING --> COMPLETED : COMPLETE_CHARGING
+CHARGING --> CANCELLED : EXCEPTION_CLOSED
+EXCEPTION --> CANCELLED : EXCEPTION_CLOSED\n或 ORDER_REOPENED（原任务→CANCELLED）
+COMPLETED --> [*]
+CANCELLED --> [*]
+
+note right of LOADING
+  active_order_id 生成列仅在
+  LOADING / DELIVERING / LANDING / RETURNING / CHARGING 时非空；
+  进入 COMPLETED / CANCELLED / EXCEPTION 后自动为 NULL，
+  同一订单可保留多条历史任务，但至多一条活跃任务。
+end note
+note bottom of EXCEPTION
+  任务一旦异常不恢复为原状态：
+  恢复待派（仅 READY/LOADING 阶段）或关闭异常时，原任务统一 → CANCELLED；
+  异常期间相关订单状态为 EXCEPTION，不能继续推进配送事件。
+end note
+@enduml

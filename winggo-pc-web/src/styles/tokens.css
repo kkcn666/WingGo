@@ -1,0 +1,116 @@
+/* 翼递 WingGo · 设计令牌：深蓝 × 青绿的低空校园调度视觉体系 */
+:root {
+  color-scheme: light;
+
+  /* 品牌色 / 中性色 */
+  --wg-navy-950: #06182c;
+  --wg-navy-900: #0a213b;
+  --wg-navy-850: #0d2946;
+  --wg-navy-800: #102f52;
+  --wg-navy-700: #173f69;
+  --wg-ink-900: #10243c;
+  --wg-ink-800: #1c3350;
+  --wg-ink-700: #334a63;
+  --wg-ink-600: #3e536b;
+  --wg-ink-500: #4d637c;
+  --wg-ink-400: #60748b;
+  --wg-ink-300: #b7c5d4;
+
+  --wg-bg: #f1f5fa;
+  --wg-surface: #ffffff;
+  --wg-surface-soft: #f7fafc;
+  --wg-surface-tint: #f2f8fb;
+  --wg-line: #dce6ef;
+  --wg-line-strong: #d5e1ec;
+  --wg-line-soft: #eef3f8;
+
+  --wg-teal-50: #e9f9f6;
+  --wg-teal-100: #d1f3ee;
+  --wg-teal-400: #2dd4bf;
+  --wg-teal-500: #14b8a6;
+  --wg-teal-600: #0d9488;
+  --wg-teal-700: #056e67;
+  --wg-teal-800: #0d625c;
+  --wg-cyan-500: #06b6d4;
+  --wg-sky-500: #0ea5e9;
+  --wg-blue-500: #3b82f6;
+  --wg-indigo-500: #6366f1;
+  --wg-violet-500: #8b5cf6;
+  --wg-amber-500: #f59e0b;
+  --wg-orange-500: #f97316;
+  --wg-rose-500: #f43f5e;
+  --wg-emerald-500: #10b981;
+
+  --wg-grad-brand: linear-gradient(135deg, #087e75 0%, #066f82 100%);
+  --wg-grad-brand-soft: linear-gradient(135deg, rgba(15, 159, 147, 0.14), rgba(12, 139, 157, 0.08));
+  --wg-grad-hero: linear-gradient(135deg, #071b31 0%, #0b2846 46%, #0d3a55 100%);
+  --wg-grad-mint: linear-gradient(120deg, #2dd4bf 0%, #38bdf8 100%);
+
+  --wg-radius-xs: 8px;
+  --wg-radius-sm: 10px;
+  --wg-radius-md: 14px;
+  --wg-radius-lg: 16px;
+  --wg-radius-xl: 24px;
+  --wg-radius-2xl: 30px;
+
+  --wg-shadow-xs: 0 1px 2px rgba(16, 36, 60, 0.05);
+  --wg-shadow-sm: 0 4px 14px -8px rgba(16, 36, 60, 0.18);
+  --wg-shadow-card: 0 2px 4px rgba(16, 36, 60, 0.025), 0 8px 22px -12px rgba(16, 36, 60, 0.13);
+  --wg-shadow-lift: 0 2px 4px rgba(16, 36, 60, 0.04), 0 26px 54px -28px rgba(16, 36, 60, 0.36);
+  --wg-shadow-pop: 0 30px 70px -30px rgba(8, 28, 52, 0.48);
+  --wg-shadow-teal: 0 12px 26px -14px rgba(13, 148, 136, 0.65);
+
+  --wg-font: 'Inter', 'Noto Sans SC Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --wg-font-display: 'Inter', 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --wg-font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo,
+    monospace;
+
+  --wg-sidebar-w: 240px;
+  --wg-sidebar-collapsed-w: 78px;
+  --wg-topbar-h: 68px;
+  --wg-content-max: 1520px;
+  --wg-page-gap: 20px;
+
+  /* Element Plus 主题变量覆盖 */
+  --el-color-primary: #08776f;
+  --el-color-primary-light-3: #4eb3aa;
+  --el-color-primary-light-5: #86cdc8;
+  --el-color-primary-light-7: #b9e2df;
+  --el-color-primary-light-8: #d5eeec;
+  --el-color-primary-light-9: #e9f6f5;
+  --el-color-primary-dark-2: #0b7b72;
+  --el-color-success: #10b981;
+  --el-color-success-light-9: #e9f9f3;
+  --el-color-warning: #f59e0b;
+  --el-color-warning-light-9: #fff8e8;
+  --el-color-danger: #ef4444;
+  --el-color-danger-light-9: #fef0f0;
+  --el-color-error: #ef4444;
+  --el-color-info: #536982;
+  --el-color-info-light-9: #f3f6f9;
+
+  --el-text-color-primary: #142b44;
+  --el-text-color-regular: #334a63;
+  --el-text-color-secondary: #536982;
+  --el-text-color-placeholder: #687c91;
+  --el-text-color-disabled: #b3c0ce;
+  --el-border-color: #dbe5ef;
+  --el-border-color-light: #e7eef5;
+  --el-border-color-lighter: #eef3f8;
+  --el-border-color-extra-light: #f4f8fb;
+  --el-fill-color: #f1f5fa;
+  --el-fill-color-light: #f6f9fc;
+  --el-fill-color-lighter: #f9fbfd;
+  --el-fill-color-blank: #ffffff;
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f1f5fa;
+  --el-bg-color-overlay: #ffffff;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-radius-round: 999px;
+  --el-font-size-base: 14px;
+  --el-font-family: var(--wg-font);
+  --el-box-shadow-light: 0 18px 44px -24px rgba(16, 36, 60, 0.35);
+  --el-mask-color: rgba(255, 255, 255, 0.72);
+}

@@ -1,0 +1,28 @@
+﻿@startuml 03_cancel_activity
+title 图 2-3 翼递 WingGo 取消订单路径活动图
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam activityBackgroundColor #F7FCFD
+skinparam activityBorderColor #1F6F8B
+skinparam activityDiamondBackgroundColor #FFF7E6
+skinparam activityDiamondBorderColor #B8862B
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+
+start
+:【消费者本人 / 平台管理员】发起取消订单\n（消费者：订单详情 / 追踪页；管理员：订单总览 / 订单详情；\n按钮依据 availableActions.cancel，不使用普通编辑接口改状态）;
+if (当前订单状态是否允许取消？) then (允许：WAIT_ACCEPT / ACCEPTED / READY，\n或 ASSIGNED 且无人机仍为 LOADING（未起飞）)
+  if (是否存在活跃配送任务？) then (否：WAIT_ACCEPT / ACCEPTED / READY)
+    :【系统】订单 → CANCELLED\n写 cancelReason / cancelledAt / 模拟 refundNo\n写 ORDER_CANCELLED 状态日志;
+  else (是：ASSIGNED 且任务 LOADING（未起飞）)
+    :【系统】同一事务原子执行：\n订单 → CANCELLED，任务 → CANCELLED\n无人机 → STANDBY，清空 currentTaskId / currentLoadGrams\n写 cancelReason / cancelledAt / 模拟 refundNo 与状态日志;
+  endif
+  :【消费者 / 管理员】查看取消结果与模拟退款编号;
+  stop
+else (拒绝：DELIVERING 及之后)
+  :【系统】409 / 50006（ORDER_CANCEL_NOT_ALLOWED）\n订单、无人机、任务均保持不变；记录拒绝原因;
+  stop
+endif
+@enduml

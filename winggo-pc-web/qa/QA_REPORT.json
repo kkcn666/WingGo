@@ -1,0 +1,491 @@
+{
+  "generatedAt": "2026-12-20T12:30:38.313Z",
+  "base": "http://127.0.0.1:5173",
+  "checks": [
+    {
+      "name": "登录页标题可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "演示账号 3 个",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · login-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "错误密码展示后端中文错误",
+      "ok": true,
+      "detail": "账号或密码错误"
+    },
+    {
+      "name": "步骤完成 · 登录错误提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "运营概览待办 4 项",
+      "ok": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "无横向溢出 · overview-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "步骤完成 · 管理员登录 → 运营概览",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · merchants-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "商家统计卡 4 个",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "商家列表有数据",
+      "ok": true,
+      "detail": "rows=4"
+    },
+    {
+      "name": "待审核商家显示审核表单",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 商家审核列表与抽屉",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · dishes-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "菜品列表有数据",
+      "ok": true,
+      "detail": "rows=10"
+    },
+    {
+      "name": "待审核菜品显示审核表单",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 菜品审核列表与抽屉",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · orders-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "订单表格有数据",
+      "ok": true,
+      "detail": "rows=10"
+    },
+    {
+      "name": "订单详情含商品明细/时间线",
+      "ok": true,
+      "detail": "cards=5"
+    },
+    {
+      "name": "轨迹抽屉包含 SVG 地图",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "轨迹抽屉时间线存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 订单总览 + 详情 + 轨迹抽屉",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · dispatch-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "调度中心 SVG 地图存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "默认仅展示满足条件的候选卡片",
+      "ok": true,
+      "detail": "eligibleCards=3"
+    },
+    {
+      "name": "展开未通过候选后显示全部候选",
+      "ok": true,
+      "detail": "allCards=8"
+    },
+    {
+      "name": "未通过候选展示逐条原因",
+      "ok": true,
+      "detail": "reasons=5"
+    },
+    {
+      "name": "机队面板渲染无人机卡片",
+      "ok": true,
+      "detail": "fleet=8"
+    },
+    {
+      "name": "步骤完成 · 调度中心初始与候选解释",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "自动派单成功并出现 allowedEvents 按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "进行中订单的轨迹抽屉含路线与时间线",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全链路 5 个推进事件均已执行",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 自动派单 → 手动推进全链路",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "异常订单显示恢复/关闭按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "异常恢复后回到待派并展示候选",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "关闭异常后订单退出租队列并保留详情",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 异常登记 → 恢复 → 再登记 → 关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · fleet-nests-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "无横向溢出 · fleet-drones-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "步骤完成 · 机队与机巢列表与弹窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · dashboard-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "看板 ECharts 画布 ≥ 5（趋势/环图/机队柱/仪表/商家柱）",
+      "ok": true,
+      "detail": "canvas=5"
+    },
+    {
+      "name": "看板指标卡 5 个",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "看板无意外空态",
+      "ok": true,
+      "detail": "empty=0"
+    },
+    {
+      "name": "热销菜品榜单有数据",
+      "ok": true,
+      "detail": "items=5"
+    },
+    {
+      "name": "步骤完成 · 数据看板 ECharts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · overview-1024",
+      "ok": true,
+      "detail": "scrollWidth=1024, innerWidth=1024"
+    },
+    {
+      "name": "无横向溢出 · dispatch-1024",
+      "ok": true,
+      "detail": "scrollWidth=1024, innerWidth=1024"
+    },
+    {
+      "name": "1024 侧栏折叠为图标栏",
+      "ok": true,
+      "detail": "sidebar=78"
+    },
+    {
+      "name": "无横向溢出 · dispatch-768",
+      "ok": true,
+      "detail": "scrollWidth=768, innerWidth=768"
+    },
+    {
+      "name": "无横向溢出 · dashboard-900",
+      "ok": true,
+      "detail": "scrollWidth=768, innerWidth=768"
+    },
+    {
+      "name": "步骤完成 · 响应式 1024 / 768 检查",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 退出登录",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · workbench-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "工作台有 2 个待接单卡片",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "步骤完成 · 商家 1 登录 → 接单工作台",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "上报出餐后待派送数量 +1",
+      "ok": true,
+      "detail": "before=2, after=3"
+    },
+    {
+      "name": "步骤完成 · 接单 → 上报出餐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "拒单后待接单列表清空",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 拒单弹窗与提交",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 订单明细抽屉",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · merchant-dishes-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "分类面板有 4 项（全部 + 3 分类）",
+      "ok": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "菜品卡片 12 张（分页）",
+      "ok": true,
+      "detail": "cards=12"
+    },
+    {
+      "name": "步骤完成 · 菜品管理 + 弹窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · shop-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "评价摘要已加载",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "最近评价 5 条",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "name": "无横向溢出 · shop-edit-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "步骤完成 · 店铺信息 + 编辑",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 退出商家 1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向溢出 · merchant2-shop-1440",
+      "ok": true,
+      "detail": "scrollWidth=1440, innerWidth=1440"
+    },
+    {
+      "name": "待审核商家菜单仅有店铺信息",
+      "ok": true,
+      "detail": "入驻审核 | ONBOARDING |  | 店铺信息 | 审核状态与店铺资料"
+    },
+    {
+      "name": "待审核商家不展示评价摘要",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "待审核商家显示审核状态横幅",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "待审核商家访问工作台被重定向回店铺信息",
+      "ok": true,
+      "detail": "http://127.0.0.1:5173/merchant/shop"
+    },
+    {
+      "name": "商家访问管理端被重定向",
+      "ok": true,
+      "detail": "http://127.0.0.1:5173/merchant/shop"
+    },
+    {
+      "name": "步骤完成 · 待审核商家登录 → 仅店铺信息",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "消费者账号被引导至移动端",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未登录访问管理端被重定向到登录页",
+      "ok": true,
+      "detail": "http://127.0.0.1:5173/login?redirect=/admin/overview"
+    },
+    {
+      "name": "404 页面正常展示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤完成 · 消费者 PC 登录提示与未登录守卫",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": 83,
+  "failed": [],
+  "consoleErrors": [
+    {
+      "step": "登录错误提示",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "consoleWarnings": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "badResponses": [
+    {
+      "step": "登录错误提示",
+      "status": 401,
+      "url": "/api/v1/auth/login"
+    }
+  ],
+  "screenshots": [
+    "01-login-1440.png",
+    "02-login-error.png",
+    "03-admin-overview-1440.png",
+    "04-admin-merchants.png",
+    "05-merchant-audit-drawer.png",
+    "06-admin-dishes.png",
+    "07-dish-audit-drawer.png",
+    "08-admin-orders.png",
+    "09-order-detail-drawer.png",
+    "10-tracking-drawer.png",
+    "11-dispatch-initial.png",
+    "11b-dispatch-initial-full.png",
+    "12-dispatch-after-auto.png",
+    "12b-tracking-active.png",
+    "13-advance-confirm.png",
+    "14-dispatch-after-start.png",
+    "15-dispatch-after-delivered.png",
+    "16-dispatch-after-charge-complete.png",
+    "17-exception-dialog.png",
+    "18-dispatch-exception.png",
+    "19-dispatch-after-reopen.png",
+    "20-dispatch-after-close.png",
+    "21-fleet-nests.png",
+    "22-fleet-drones.png",
+    "23-drone-dialog.png",
+    "24-nest-dialog.png",
+    "25-dashboard-1440.png",
+    "25b-dashboard-viewport.png",
+    "26-overview-1024.png",
+    "27-dispatch-1024.png",
+    "28-dispatch-768.png",
+    "29-dashboard-900.png",
+    "30-merchant-workbench.png",
+    "31-workbench-after-accept.png",
+    "32-workbench-accepted.png",
+    "33-workbench-after-ready.png",
+    "34-workbench-waiting.png",
+    "35-reject-dialog.png",
+    "36-workbench-after-reject.png",
+    "37-merchant-order-detail.png",
+    "38-merchant-dishes.png",
+    "39-dish-edit-dialog.png",
+    "40-category-dialog.png",
+    "41-dish-create-dialog.png",
+    "42-shop-profile.png",
+    "43-shop-edit.png",
+    "44-merchant2-pending-shop.png",
+    "45-customer-login-notice.png",
+    "46-not-found.png"
+  ]
+}

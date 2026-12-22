@@ -1,0 +1,56 @@
+﻿@startuml 06_drone_state
+title 图 2-6 翼递 WingGo 无人机状态机（六态生命周期与取消 / 异常旁路）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam stateBackgroundColor #F7FCFD
+skinparam stateBorderColor #1F6F8B
+skinparam stateFontSize 12
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+skinparam noteBackgroundColor #FFFDF5
+skinparam noteBorderColor #C9B27C
+skinparam noteFontSize 11
+
+state "待命\nSTANDBY" as STANDBY #EAF7EF
+state "待装\nLOADING" as LOADING #F3FAFC
+state "配送中\nDELIVERING" as DELIVERING #EEF8FB
+state "降落中\nLANDING" as LANDING #EEF8FB
+state "返航\nRETURNING" as RETURNING #EEF8FB
+state "充电\nCHARGING" as CHARGING #FFF7E6
+
+[*] --> STANDBY : 新建 / 种子数据\n当前载重 0，电量 0–100
+STANDBY --> LOADING : 派单成功（订单 READY→ASSIGNED）\n写 currentTaskId / currentLoadGrams
+LOADING --> DELIVERING : START_DELIVERY\n扣起飞 + 去程能耗
+DELIVERING --> LANDING : BEGIN_LANDING\n扣降落能耗
+LANDING --> RETURNING : CONFIRM_DELIVERED\n当前载重清零
+RETURNING --> CHARGING : CONFIRM_RETURNED\n扣返航能耗
+CHARGING --> STANDBY : COMPLETE_CHARGING\n电量恢复 charging-target-percent；清空任务 / 载重
+LOADING --> STANDBY : 取消订单（ASSIGNED 且未起飞）\n或 登记异常（LOADING 阶段）
+DELIVERING --> RETURNING : 登记异常（安全返航模拟）\n任务 → EXCEPTION
+LANDING --> RETURNING : 登记异常（安全返航模拟）\n任务 → EXCEPTION
+RETURNING --> STANDBY : CLOSE 关闭异常（回收）\n清空任务 / 载重；不经充电
+
+note right of STANDBY
+  派单硬条件（全部满足才 eligible）：
+  ① 本机 STANDBY；② 所属机巢 ENABLED；
+  ③ 电量 ≥ 本次任务需求耗电（含安全余量）；
+  ④ 当前载重 + 订单重量 ≤ 最大载重。
+  H-10 编辑接口不接收 status / battery / currentLoad / currentTask，
+  运行态只能由派单与状态机更新。
+end note
+
+note bottom of LOADING
+  ASSIGNED / 待装：订单 ASSIGNED，无人机与配送任务均为 LOADING。
+  取消订单（未起飞）与登记异常都会原子释放本机并清空任务 / 载重。
+  并发派单靠数据库条件更新（STANDBY→LOADING）兜底，最多一个订单成功。
+end note
+
+note bottom of CHARGING
+  送达后用户确认收货与返航 / 充电并行推进；
+  两条状态线通过 delivery_task 关联，互不阻塞。
+  电量恢复值取配置 charging-target-percent（默认 100）。
+end note
+@enduml

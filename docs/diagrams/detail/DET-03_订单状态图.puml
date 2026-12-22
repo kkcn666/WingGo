@@ -1,0 +1,55 @@
+@startuml DET-03_订单状态图
+title 图 DET-03 订单状态迁移图（order_status，9 态，M-04 / M-07）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam stateBackgroundColor #F7FAFC
+skinparam stateBorderColor #2C5282
+skinparam arrowColor #2D3748
+skinparam roundcorner 10
+
+state "WAIT_ACCEPT\n待接单" as WAIT_ACCEPT
+state "ACCEPTED\n已接单" as ACCEPTED
+state "READY\n已出餐 / 待派单" as READY
+state "ASSIGNED\n已派单" as ASSIGNED
+state "DELIVERING\n配送中（含降落中）" as DELIVERING
+state "DELIVERED\n已送达" as DELIVERED
+state "COMPLETED\n已完成" as COMPLETED
+state "CANCELLED\n已取消" as CANCELLED
+state "EXCEPTION\n异常" as EXCEPTION
+
+[*] --> WAIT_ACCEPT : ORDER_CREATED\n[消费者下单，模拟支付成功]
+WAIT_ACCEPT --> ACCEPTED : ORDER_ACCEPTED\n[本店商家，WAIT_ACCEPT]
+WAIT_ACCEPT --> CANCELLED : ORDER_REJECTED [本店商家，reason 必填]\nORDER_CANCELLED [消费者本人 / ADMIN]
+ACCEPTED --> READY : ORDER_READY\n[本店商家]
+ACCEPTED --> CANCELLED : ORDER_CANCELLED\n[消费者本人 / ADMIN]
+READY --> ASSIGNED : ORDER_DISPATCHED\n[ADMIN 自动/人工派单成功]
+READY --> CANCELLED : ORDER_CANCELLED [消费者本人 / ADMIN]\n（无任务，仅订单改状态）
+READY --> EXCEPTION : ORDER_EXCEPTION\n[ADMIN 登记异常；recoverable=true]
+ASSIGNED --> DELIVERING : DELIVERY_STARTED\n[ADMIN；无人机/任务 LOADING]
+ASSIGNED --> CANCELLED : ORDER_CANCELLED\n[仅无人机仍 LOADING：同事务释放任务/无人机]
+ASSIGNED --> EXCEPTION : ORDER_EXCEPTION\n[ADMIN；LOADING 阶段异常；recoverable=true]
+DELIVERING --> DELIVERED : ORDER_DELIVERED\n[ADMIN；任务/无人机 LANDING]
+DELIVERING --> EXCEPTION : ORDER_EXCEPTION\n[ADMIN；空中/降落异常；recoverable=false，无人机安全返航]
+DELIVERED --> COMPLETED : ORDER_CONFIRMED\n[仅本人消费者；可与返航/充电并行]
+EXCEPTION --> READY : ORDER_REOPENED\n[ADMIN；OPEN + recoverable=true + 无人机已释放；原任务→CANCELLED]
+EXCEPTION --> CANCELLED : EXCEPTION_CLOSED\n[ADMIN；OPEN；任务→CANCELLED，无人机→STANDBY，写退款]
+COMPLETED --> [*]
+CANCELLED --> [*]
+
+note right of DELIVERING
+  BEGIN_LANDING 不改变订单状态：
+  无人机/任务 DELIVERING→LANDING 时订单仍为 DELIVERING。
+  CONFIRM_RETURNED / COMPLETE_CHARGING 也不改变订单状态。
+end note
+note bottom of DELIVERED
+  订单线 DELIVERED→COMPLETED（用户确认收货）
+  与无人机/任务线 RETURNING→CHARGING→COMPLETED 并行推进、互不阻塞；
+  COMPLETED 后仍可由 ADMIN 推进 CONFIRM_RETURNED / COMPLETE_CHARGING。
+end note
+note bottom of EXCEPTION
+  可恢复仅 READY / ASSIGNED(LOADING) 两个阶段；
+  进入 DELIVERING（含 LANDING）后只能关闭异常，不允许恢复为 READY 或改派；
+  同一订单同一时刻最多一条 OPEN 异常记录。
+end note
+@enduml

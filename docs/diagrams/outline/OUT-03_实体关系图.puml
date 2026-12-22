@@ -1,0 +1,216 @@
+@startuml OUT-03_实体关系图
+!pragma layout smetana
+title 图 OUT-03 翼递 WingGo 数据库实体关系图（14 张业务表）
+hide circle
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam entityFontSize 11
+skinparam entityFontName "Microsoft YaHei"
+
+entity "sys_user\n系统用户" as sys_user {
+  * id : BIGINT <<PK>>
+  --
+  * username : VARCHAR(30) <<UK>>
+  * phone : VARCHAR(20) <<UK>>
+  * password_hash : VARCHAR(100)
+  * nickname : VARCHAR(50)
+  * role : CUSTOMER/MERCHANT/ADMIN
+  * status : ACTIVE/DISABLED
+}
+
+entity "consumer_address\n消费者地址" as consumer_address {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * receiver_name / phone
+  * address_detail
+  * x / y : DECIMAL(8,2)
+  * is_default : TINYINT(1)
+}
+
+entity "merchant\n商家档案与入驻申请" as merchant {
+  * id : BIGINT <<PK>>
+  --
+  * owner_user_id : BIGINT <<FK,UK>>
+  * shop_name : VARCHAR(80) <<UK>>
+  * contact_name / contact_phone
+  * address_detail / pickup_x / pickup_y
+  * status : PENDING/APPROVED/REJECTED
+  * audit_remark / audited_by / audited_at
+}
+
+entity "dish_category\n菜品分类" as dish_category {
+  * id : BIGINT <<PK>>
+  --
+  * merchant_id : BIGINT <<FK>>
+  * name : VARCHAR(30) <<UK(merchant_id,name)>>
+  * sort_order : INT
+}
+
+entity "dish\n菜品" as dish {
+  * id : BIGINT <<PK>>
+  --
+  * merchant_id : BIGINT <<FK>>
+  * category_id : BIGINT <<FK>>
+  * name / description / image_url
+  * price : DECIMAL(10,2)
+  * weight_grams : INT
+  * status : ON_SALE/OFF_SALE
+  * audit_status : PENDING/APPROVED/REJECTED
+  * sales_count : INT
+  * deleted : TINYINT(1)
+}
+
+entity "drone_nest\n无人机机巢" as drone_nest {
+  * id : BIGINT <<PK>>
+  --
+  * code : VARCHAR(30) <<UK>>
+  * name : VARCHAR(50) <<UK>>
+  * location_name / x / y
+  * capacity : INT
+  * status : ENABLED/DISABLED
+}
+
+entity "drone\n无人机档案与运行态" as drone {
+  * id : BIGINT <<PK>>
+  --
+  * code : VARCHAR(30) <<UK>>
+  * model : VARCHAR(50)
+  * nest_id : BIGINT <<FK>>
+  * max_payload_grams : INT
+  * battery_percent : DECIMAL(5,2)
+  * status : STANDBY/LOADING/DELIVERING/LANDING/RETURNING/CHARGING
+  * current_load_grams : INT
+  * current_task_id : BIGINT（逻辑引用）
+  * version : INT
+}
+
+entity "orders\n订单（快照 + 状态时间戳）" as orders {
+  * id : BIGINT <<PK>>
+  --
+  * order_no : VARCHAR(40) <<UK>>
+  * customer_id : BIGINT <<FK>>
+  * merchant_id : BIGINT <<FK>>
+  * request_id : VARCHAR(64) <<UK(customer_id,request_id)>>
+  * receiver_* / pickup_* 快照
+  * product_amount / delivery_fee / total_amount
+  * total_weight_grams : INT
+  * status : WAIT_ACCEPT/…/COMPLETED/CANCELLED/EXCEPTION
+  * pay_status : SIMULATED_PAID
+  * *_at 状态时间戳（accepted/ready/assigned/delivering/delivered/completed/cancelled/exception）
+  * exception_recoverable : TINYINT(1)
+}
+
+entity "order_item\n订单明细快照" as order_item {
+  * id : BIGINT <<PK>>
+  --
+  * order_id : BIGINT <<FK,CASCADE>>
+  * dish_id : BIGINT <<FK>>
+  * dish_name / dish_image
+  * unit_price : DECIMAL(10,2)
+  * quantity : INT
+  * weight_grams : INT
+  * subtotal : DECIMAL(10,2)
+}
+
+entity "delivery_task\n配送任务" as delivery_task {
+  * id : BIGINT <<PK>>
+  --
+  * task_no : VARCHAR(40) <<UK>>
+  * order_id : BIGINT <<FK>>
+  * drone_id : BIGINT <<FK>>
+  * nest_id : BIGINT <<FK>>
+  * status : LOADING/…/COMPLETED/CANCELLED/EXCEPTION
+  * active_order_id : BIGINT GENERATED <<UK>>
+  * started_at / delivered_at / returned_at / completed_at / cancelled_at
+}
+
+entity "trace_point\n模拟轨迹点（仅已走）" as trace_point {
+  * id : BIGINT <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * task_id : BIGINT <<FK,CASCADE>>
+  * drone_id : BIGINT <<FK>>
+  * seq : INT <<UK(task_id,seq)>>
+  * x / y : DECIMAL(8,2)
+  * point_type : NEST/WAYPOINT/PICKUP/DELIVERY
+  * recorded_at : DATETIME
+}
+
+entity "review\n订单评价" as review {
+  * id : BIGINT <<PK>>
+  --
+  * order_id : BIGINT <<FK,UK>>
+  * user_id : BIGINT <<FK>>
+  * merchant_id : BIGINT <<FK>>
+  * rating : TINYINT (1–5)
+  * content : VARCHAR(500)
+  * tags : VARCHAR(255) CSV
+}
+
+entity "delivery_exception\n配送异常记录" as delivery_exception {
+  * id : BIGINT <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * task_id : BIGINT <<FK,NULL>>
+  * drone_id : BIGINT <<FK,NULL>>
+  * stage : READY/ASSIGNED/DELIVERING
+  * reason / recoverable
+  * status : OPEN/CLOSED/REOPENED
+  * resolution / resolved_by / resolved_at
+}
+
+entity "status_transition_log\n统一状态审计日志" as status_transition_log {
+  * id : BIGINT <<PK>>
+  --
+  * resource_type : ORDER/DRONE/TASK
+  * resource_id : BIGINT
+  * order_id : BIGINT（时间线查询）
+  * from_status / to_status
+  * event : VARCHAR(40)
+  * operator_id / operator_role / remark
+  * created_at : DATETIME
+}
+
+sys_user ||--o{ consumer_address : "1:N 拥有"
+sys_user ||--o| merchant : "1:0..1 店主（UK）"
+sys_user ||--o{ orders : "1:N 下单"
+sys_user ||--o{ review : "1:N 评价"
+sys_user ||--o{ delivery_exception : "0..N 处理（resolved_by）"
+merchant ||--o{ dish_category : "1:N 分类"
+merchant ||--o{ dish : "1:N 菜品"
+dish_category ||--o{ dish : "1:N 归属"
+merchant ||--o{ orders : "1:N 被下单"
+merchant ||--o{ review : "1:N 被评价"
+orders ||--|{ order_item : "1:N 明细"
+dish ||--o{ order_item : "1:N 快照来源"
+drone_nest ||--o{ drone : "1:N 容纳"
+drone_nest ||--o{ delivery_task : "1:N 起飞机巢"
+orders ||--o{ delivery_task : "1:N 历史任务（活跃唯一）"
+drone ||--o{ delivery_task : "1:N 执行任务"
+orders ||--o{ trace_point : "1:N 订单轨迹"
+delivery_task ||--o{ trace_point : "1:N 已走轨迹"
+drone ||--o{ trace_point : "1:N 产生"
+orders ||--o| review : "1:0..1 评价（UK）"
+orders ||--o{ delivery_exception : "1:N 异常记录"
+delivery_task ||--o{ delivery_exception : "0..N 可选关联"
+drone ||--o{ delivery_exception : "0..N 可选关联"
+orders ||--o{ status_transition_log : "1:N 审计（order_id）"
+
+note right of delivery_task
+  active_order_id 为 STORED 生成列：
+  仅 LOADING/DELIVERING/LANDING/RETURNING/CHARGING 时为 order_id，
+  唯一索引 uk_task_active_order 保证一单至多一个活跃任务。
+end note
+note left of drone
+  current_task_id 为逻辑引用（不加外键，避免与 delivery_task 循环依赖），
+  由集中状态服务维护；运行态字段不受无人机档案 PUT 接口修改。
+end note
+note bottom of status_transition_log
+  多态审计表，不建外键；按 (order_id, created_at) 或
+  (resource_type, resource_id, created_at) 查询；时间线只取 resource_type='ORDER'。
+end note
+@enduml

@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-12-20T12:35:53.138Z",
+  "base": "http://127.0.0.1:5173",
+  "backend": "http://127.0.0.1:8082",
+  "checks": [
+    {
+      "name": "运营概览 KPI 显示真实订单总数（17）",
+      "ok": true,
+      "detail": "今日订单 9 单 累计订单 17 单 今日模拟交易额 ¥437.00 已排除已取消 / 异常订单 订单完成率 35.3 % 已完成 6 单 · 异常 1 单 平均配送时长 13.9 分钟 按送达时间差模拟统计"
+    },
+    {
+      "name": "运营概览无“加载失败”",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "订单总览显示 17 笔（真实后端）",
+      "ok": true,
+      "detail": "共\n17\n笔订单"
+    },
+    {
+      "name": "步骤 · order-list",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "真实后端候选：满足条件卡片 + 未通过可展开",
+      "ok": true,
+      "detail": "cards=2, more=1"
+    },
+    {
+      "name": "候选概览显示 2 架满足条件（真实后端）",
+      "ok": true,
+      "detail": "本次判定 共 7 架候选 · 2 架满足条件 建议优先选择 #1"
+    },
+    {
+      "name": "调度中心无错误态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "待派队列 4 单（真实后端）",
+      "ok": true,
+      "detail": "pending=4"
+    },
+    {
+      "name": "进行中订单追踪显示航迹进度 / 阶段 / 无人机",
+      "ok": true,
+      "detail": "订单追踪  WG202612200008  当前阶段 充电中 预计 3.0 分钟后到达 · 20:38 阶段估算 · 教学模拟 航迹进度 100% 16 / 16 航点 执飞无人机 充电 DRN-005 翼航 W2 当前电量 48% 所属机"
+    },
+    {
+      "name": "轨迹抽屉显示完整路线 / 时间线",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤 · dispatch",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "机巢列表显示真实 3 座",
+      "ok": true,
+      "detail": "共\n3\n座机巢"
+    },
+    {
+      "name": "无人机列表显示真实 7 架",
+      "ok": true,
+      "detail": "共\n7\n架无人机"
+    },
+    {
+      "name": "步骤 · fleet",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "看板真实指标：订单总数 17 / 今日 9",
+      "ok": true,
+      "detail": "订单总数 17 单 已完成 6 · 已取消 2 · 异常 1 今日订单 9 单 今日模拟交易额 ¥437.00 订单完成率 35.3 % 已完成订单 / 订单总数 今日模拟交易额 ¥437.00 今日下单且非取消 / 异常订单合计 平均配送"
+    },
+    {
+      "name": "5 个 ECharts 画布",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "看板无意外空态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤 · dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "商家审核 2 条真实数据",
+      "ok": true,
+      "detail": "rows=2"
+    },
+    {
+      "name": "步骤 · audits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤 · logout-admin",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "工作台真实状态计数（待接单 1 / 备餐中 1）",
+      "ok": true,
+      "detail": "全部订单 18 待接单 1 备餐中 1 待派送 5 已派单 0 配送中 1 已送达 1 已完成 6 已取消 2 异常 1"
+    },
+    {
+      "name": "商家菜品有真实数据",
+      "ok": true,
+      "detail": "cards=9"
+    },
+    {
+      "name": "店铺信息显示真实评价摘要",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "评价平均分来自真实聚合（4.3）",
+      "ok": true,
+      "detail": "4.3"
+    },
+    {
+      "name": "步骤 · merchant1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "待审核商家真实状态横幅",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "待审核商家不请求评价（无错误）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "步骤 · merchant2",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": 29,
+  "failed": [],
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "pageErrors": [],
+  "badResponses": []
+}

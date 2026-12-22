@@ -1,0 +1,81 @@
+:root {
+  /* 品牌色：青蓝主色 + 暖橙点缀（与 public/images 菜品占位图同一色系） */
+  --wg-primary: #08776e;
+  --wg-primary-strong: #0a6f67;
+  --wg-primary-deep: #064e49;
+  --wg-primary-bright: #19b3a2;
+  --wg-primary-soft: #e2f3f0;
+  --wg-primary-mist: #eff8f6;
+  --wg-accent: #ff7a3d;
+  --wg-accent-strong: #c54a11;
+  --wg-accent-soft: #fff1e8;
+  --wg-amber: #e99a2d;
+  --wg-amber-soft: #fff5e4;
+  --wg-danger: #e25745;
+  --wg-danger-soft: #fdeeeb;
+  --wg-success: #1d9a6c;
+  --wg-success-soft: #e7f7ef;
+
+  --wg-ink: #102b29;
+  --wg-text: #29403e;
+  --wg-muted: #486561;
+  --wg-faint: #57716d;
+  --wg-line: rgba(16, 73, 67, 0.09);
+  --wg-line-strong: rgba(16, 73, 67, 0.15);
+
+  --wg-bg: #f3f7f6;
+  --wg-bg-deep: #e9f1ef;
+  --wg-surface: #ffffff;
+  --wg-surface-warm: #fffbf6;
+
+  --wg-radius-xl: 28px;
+  --wg-radius-lg: 22px;
+  --wg-radius-md: 16px;
+  --wg-radius-sm: 12px;
+
+  --wg-shadow-card: 0 14px 34px -24px rgba(6, 66, 60, 0.32), 0 2px 6px rgba(6, 66, 60, 0.03);
+  --wg-shadow-float: 0 18px 38px -14px rgba(5, 54, 50, 0.32);
+  --wg-shadow-pop: 0 28px 64px -28px rgba(5, 54, 50, 0.36);
+
+  --wg-font:
+    'Noto Sans SC Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --wg-font-num: 'DIN Alternate', 'Bahnschrift', 'Avenir Next', 'Segoe UI', var(--wg-font);
+
+  --wg-app-max: 430px;
+  --wg-page-x: 16px;
+  --wg-tabbar-space: calc(96px + env(safe-area-inset-bottom));
+  --wg-bar-space: calc(100px + env(safe-area-inset-bottom));
+
+  /* Vant 4 主题变量（运行期生效，不依赖 CSS 引入顺序） */
+  --van-primary-color: var(--wg-primary);
+  --van-success-color: var(--wg-success);
+  --van-danger-color: var(--wg-danger);
+  --van-warning-color: var(--wg-amber);
+  --van-text-color: var(--wg-ink);
+  --van-text-color-2: var(--wg-muted);
+  --van-text-color-3: var(--wg-faint);
+  --van-background: var(--wg-bg);
+  --van-background-2: #ffffff;
+  --van-border-color: var(--wg-line);
+  --van-active-color: rgba(14, 140, 130, 0.08);
+  --van-radius-md: 14px;
+  --van-radius-lg: 18px;
+  --van-radius-max: 999px;
+  --van-popup-round-radius: 26px;
+  --van-popup-background: #ffffff;
+  --van-overlay-background: rgba(5, 32, 30, 0.56);
+  --van-toast-background: rgba(14, 40, 38, 0.92);
+  --van-dialog-radius: 24px;
+  --van-dialog-background: #ffffff;
+  --van-pull-refresh-head-text-color: var(--wg-muted);
+  --van-pull-refresh-loading-icon-size: 18px;
+  --van-loading-spinner-color: var(--wg-muted);
+  --van-switch-on-background: var(--wg-primary);
+  --van-switch-background: #dbe7e4;
+  --van-switch-node-background: #ffffff;
+  --van-switch-size: 26px;
+  --van-switch-height: 30px;
+  --van-switch-node-size: 24px;
+  --van-switch-width: 52px;
+}

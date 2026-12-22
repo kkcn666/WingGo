@@ -1,0 +1,42 @@
+@startuml DET-06_三线协同与并行推进状态图
+title 图 DET-06 订单—无人机—配送任务三线协同与并行推进图（正常链路）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam stateBackgroundColor #F7FAFC
+skinparam stateBorderColor #2C5282
+skinparam arrowColor #2D3748
+skinparam roundcorner 10
+
+state "READY / STANDBY / —\n已出餐・待派单" as S0
+state "ASSIGNED / LOADING / LOADING\n已派单・待装" as S1
+state "DELIVERING / DELIVERING / DELIVERING\n配送中・去程" as S2
+state "DELIVERING / LANDING / LANDING\n配送中・降落" as S3
+state "DELIVERED / RETURNING / RETURNING\n已送达・返航" as S4
+state "DELIVERED 或 COMPLETED / CHARGING / CHARGING\n充电中" as S5
+state "DELIVERED 或 COMPLETED / STANDBY / COMPLETED\n任务完成" as S6
+
+[*] --> S0 : 商家 ORDER_READY\n（此前仅订单线：WAIT_ACCEPT→ACCEPTED→READY；无人机 STANDBY、无任务）
+S0 --> S1 : 派单成功 / ORDER_DISPATCHED\n写订单 assignedAt；任务新建 LOADING；无人机 LOADING\n轨迹 1–5；写当前任务/载重
+S1 --> S2 : START_DELIVERY\n订单 deliveringAt；任务 startedAt；扣起飞+去程电\n追加轨迹 6–9
+S2 --> S3 : BEGIN_LANDING\n订单保持 DELIVERING；扣降落电；追加轨迹 10–11
+S3 --> S4 : CONFIRM_DELIVERED\n订单 deliveredAt；载重清零；不追加轨迹
+S4 --> S5 : CONFIRM_RETURNED\n写 returnedAt；扣返航电；追加轨迹 12–16
+S5 --> S6 : COMPLETE_CHARGING\n写 completedAt；电量→100；清空任务/载重；任务 COMPLETED
+S6 --> [*]
+S0 --> [*] : ORDER_CANCELLED（无任务）
+S1 --> [*] : ORDER_CANCELLED\n（仅无人机仍 LOADING；三线同事务回退）
+S2 --> [*] : 异常分支见 DET-09
+S3 --> [*] : 异常分支见 DET-09
+note right of S4
+  并行窗口：订单 DELIVERED 后，
+  ① 消费者可随时确认收货：DELIVERED→COMPLETED；
+  ② ADMIN 可继续推进 CONFIRM_RETURNED→COMPLETE_CHARGING。
+  两条线只共享订单/任务关联，不共享条件状态：
+  订单确认只改 orders；返航/充电只改 delivery_task 与 drone。
+end note
+note bottom of S5
+  当订单仍为 DELIVERED 时也可先完成返航/充电：S5 的订单列允许
+  DELIVERED 或 COMPLETED；S6 同理。用户确认收货不依赖任务是否 COMPLETED。
+end note
+@enduml

@@ -1,0 +1,60 @@
+@startuml OUT-02_模块划分与依赖图
+!pragma layout smetana
+title 图 OUT-02 翼递 WingGo 模块划分与依赖关系图（M-01～M-10）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam packageStyle rectangle
+skinparam shadowing false
+top to bottom direction
+
+package "接入与公共支撑" as P0 {
+  rectangle "M-01 认证与账号权限\n登录/注册/JWT/角色守卫" as M01
+  rectangle "M-10 公共基础设施与审计\nResult/ErrorCode/异常/Redis/日志/健康检查" as M10
+}
+
+package "用户与商品基础" as P1 {
+  rectangle "M-02 消费者地址与个人中心\n地址 CRUD/默认/归属" as M02
+  rectangle "M-03 商家入驻、菜品与公开菜单\n入驻审核/分类/菜品/审核/公开菜单" as M03
+}
+
+package "交易与履约主链" as P2 {
+  rectangle "M-04 订单交易与商家履约\n下单/列表详情/接单拒单出餐/取消/确认收货" as M04
+  rectangle "M-05 派单调度\n候选判定/自动派单/人工选机/幂等与并发" as M05
+  rectangle "M-06 机队与机巢管理\n机巢/无人机档案/运行态保护" as M06
+  rectangle "M-07 配送状态机、轨迹与异常\n三线推进/轨迹/追踪/异常" as M07
+  rectangle "M-08 评价管理\n提交评价/查询/评分聚合" as M08
+}
+
+package "运营查询" as P3 {
+  rectangle "M-09 数据看板\n指标卡/状态分布/7 日趋势/机队/Top" as M09
+}
+
+M02 --> M04 : 结算地址快照
+M03 --> M04 : 可售校验与商家/菜品快照
+M04 --> M05 : READY 订单进入派单
+M05 --> M06 : 读机巢/无人机并条件更新运行态
+M05 --> M07 : 新建任务、初始轨迹、状态日志
+M07 --> M04 : 订单状态/时间戳/异常/取消/确认
+M07 --> M06 : 无人机状态/电量/载重/当前任务
+M08 --> M04 : 校验 COMPLETED 与订单归属
+M08 --> M03 : 商家评分与评价摘要
+M09 --> M04 : 订单聚合
+M09 --> M06 : 机队聚合
+M09 --> M08 : 评价聚合（评分/评价数）
+
+M01 ..> P1 : 身份/角色上下文
+M01 ..> P2 : 身份/角色上下文
+M01 ..> P3 : ADMIN 鉴权
+M10 ..> P1 : 统一响应/异常/缓存/日志
+M10 ..> P2 : 统一响应/异常/缓存/日志
+M10 ..> P3 : 看板缓存/降级
+
+note bottom of M01
+  JWT Filter + 角色拦截器：所有受保护接口先鉴权；
+  数据归属校验由各业务模块在查询/写入前执行（越权 403/30001）。
+end note
+note bottom of M10
+  提供统一 Result、ErrorCode、全局异常、BCrypt、Redis 降级、
+  编号生成、时间与分页等横切能力；不承载业务状态判断。
+end note
+@enduml

@@ -1,0 +1,51 @@
+@startuml OUT-01_分层架构图
+!pragma layout smetana
+title 图 OUT-01 翼递 WingGo 总体分层架构图（含模块落位）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam packageStyle rectangle
+skinparam shadowing false
+top to bottom direction
+
+package "客户端层｜双端浏览器" as L1 {
+  rectangle "PC 浏览器\nADMIN 运营/调度 · MERCHANT 商家工作台" as PC
+  rectangle "手机浏览器\nCUSTOMER 消费者 H5（375–430px）" as H5
+}
+
+package "接入层｜Nginx（静态托管 + 反向代理）" as L2 {
+  rectangle "PC 静态站点  /" as N1
+  rectangle "移动 H5 静态站点  /m/" as N2
+  rectangle "/api/ 反向代理\n→ 127.0.0.1:8080" as N3
+}
+
+package "表现层｜两个独立 Vite 工程" as L3 {
+  rectangle "winggo-pc-web\nVue 3 · TS · Element Plus · Pinia · Router · Axios · ECharts\n页面 P-01～P-11" as FE1
+  rectangle "winggo-mobile-web\nVue 3 · TS · Vant 4 · Pinia · Router · Axios\n页面 H-01～H-11" as FE2
+}
+
+package "应用层｜winggo-server（Spring Boot 3 / Java 17，context-path=/api）" as L4 {
+  rectangle "接入与公共支撑\nJWT Filter · 角色拦截 · 参数校验\n统一 Result / ErrorCode · 全局异常 · 日志\nM-01 认证权限 · M-10 公共基础设施" as B0
+  rectangle "业务服务层\nM-02 地址 · M-03 商家菜品 · M-04 订单交易\nM-05 派单调度 · M-06 机队机巢 · M-07 状态机/轨迹/异常\nM-08 评价 · M-09 看板" as B1
+  rectangle "数据访问层\nMyBatis-Plus Mapper / 事务边界（@Transactional）\n条件更新 WHERE status=? · 唯一约束兜底" as B2
+}
+
+package "数据与中间件层" as L5 {
+  database "MySQL 8.0\n唯一事实源：14 张业务表\n事务 / 外键 / CHECK / 唯一索引" as DB
+  rectangle "Redis 7.2+\n短锁 · 30s/120s 缓存 · 实时投影\n可选加速，故障降级查库" as R
+}
+
+cloud "模拟边界\n模拟支付/退款 · 模拟轨迹与电量 · 演示数据\n不连接真实无人机、空域、真实支付、地图 SDK" as SIM
+
+PC --> N1
+H5 --> N2
+N1 --> FE1
+N2 --> FE2
+FE1 --> N3 : Axios /api/v1
+FE2 --> N3 : Axios /api/v1
+N3 --> B0 : HTTP/JSON
+B0 --> B1
+B1 --> B2
+B2 --> DB : JDBC
+B1 ..> R : Spring Data Redis\n缓存/锁（可降级）
+B1 ..> SIM : 仅演示语义
+@enduml

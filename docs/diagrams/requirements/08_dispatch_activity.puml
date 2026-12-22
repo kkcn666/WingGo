@@ -1,0 +1,53 @@
+﻿@startuml 08_dispatch_activity
+title 图 2-8 翼递 WingGo 派单判定活动图（硬条件过滤、排序与并发兜底）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam activityBackgroundColor #F7FCFD
+skinparam activityBorderColor #1F6F8B
+skinparam activityDiamondBackgroundColor #FFF7E6
+skinparam activityDiamondBorderColor #B8862B
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+
+start
+:【平台管理员】选择 READY 订单，请求自动派单（rank=1）\n或人工指定无人机（droneId）;
+:【系统】读取订单：取餐点 P、收货点 D、总重量 W\n读取全部无人机及机巢：当前电量 B、最大载重 M、当前载重 L、状态\n读取 winggo.dispatch.* 配置（energyPer100、takeoff、landing、safetyMargin、lockTtl）;
+if (订单状态是否为 READY？) then (否)
+  if (订单处于 ASSIGNED / DELIVERING / DELIVERED / COMPLETED\n且存在对应任务？) then (是)
+    :【系统】返回幂等结果 idempotent=true（原任务，不重复占用）;
+    stop
+  else (否)
+    :【系统】409 / 60001（DISPATCH_ORDER_NOT_READY）\n业务表不变;
+    stop
+  endif
+endif
+:【系统】对全部无人机逐机计算（距离 2 位、能量 1 位，HALF_UP）：\ndistanceToPickup = dist(N, P)\noutboundDistance = dist(N, P) + dist(P, D)；returnDistance = dist(D, N)\nestimatedOutboundEnergy = round1(takeoff + energyPer100 × outboundDistance / 100 + landing)\nestimatedReturnEnergy = round1(energyPer100 × returnDistance / 100)\nrequiredEnergy = round1(estimatedOutboundEnergy + estimatedReturnEnergy + safetyMargin);
+:【系统】逐机判定四项硬条件（全部满足才 eligible=true）：\nstatusReady：无人机 status = STANDBY\nnestAvailable：所属机巢 status = ENABLED\nenergyEnough：batteryPercent ≥ requiredEnergy\npayloadEnough：currentLoadGrams + W ≤ maxPayloadGrams\n不满足项逐条写入 reasons（可解释）;
+:【系统】排序与编号：eligible 优先；eligible 内 distanceToPickup 升序\n→ batteryPercent 降序 → id 升序；仅 eligible 赋 rank=1..n，其余 rank=null;
+if (是否有 eligible 候选？) then (否：eligibleCount = 0)
+  :【系统】订单保持 READY，不修改无人机 / 任务\n返回 409 / 60000 + DispatchFailureVO（全部候选判定与阈值）;
+  stop
+else (是)
+  if (派单方式？) then (自动派单)
+    :【平台管理员】系统选中 rank=1 的 eligible 无人机;
+  else (人工选机)
+    :【平台管理员】从候选列表选择无人机（可展开全部候选与 reasons）;
+    if (所选无人机 eligible=true？) then (否)
+      :【系统】409 / 60004 + 该候选 CandidateVO 与 reasons\n订单保持 READY;
+      stop
+    endif
+  endif
+endif
+:【系统】Redis SET NX PX 订单级短锁\nkey=winggo:lock:dispatch:order:{orderId}，TTL=lock-ttl-ms\n锁被占用 → 409 / 60002（派单处理中）\nRedis 不可用 → 跳过锁，继续数据库事务（降级）;
+:【系统】开启 MySQL 事务：\n① 条件更新订单 READY→ASSIGNED（受影响行数=1）\n② 条件更新无人机 STANDBY→LOADING（受影响行数=1）\n③ 新建 delivery_task（LOADING；active_order_id 唯一索引兜底）\n④ 写 assignedAt、currentTaskId、currentLoadGrams、任务时间戳\n⑤ 写初始轨迹点 1–5（机巢→取餐点，停于取餐点）与状态日志;
+if (任一步受影响行数 ≠ 1 或唯一键冲突？) then (是)
+  :【系统】事务回滚并释放锁；返回 409 / 60003（DISPATCH_CONFLICT）\n订单保持 READY，不产生重复任务;
+  stop
+else (否)
+  :【系统】提交事务；按 Cache-Aside 失效相关 Redis 缓存\n返回 DispatchResultVO（success=true，idempotent=false）;
+  :【平台管理员】界面刷新：订单 ASSIGNED、无人机 LOADING、任务 LOADING\n进入待装阶段，后续推进见图 2-2、图 2-6、图 2-7;
+  stop
+endif
+@enduml

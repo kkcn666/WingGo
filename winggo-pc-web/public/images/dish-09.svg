@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" role="img" aria-label="芝士焗红薯 占位图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9f1239"/><stop offset="1" stop-color="#fb7185"/></linearGradient>
+    <radialGradient id="glow" cx="72%" cy="20%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".38"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="420" rx="28" fill="url(#bg)"/><rect width="640" height="420" rx="28" fill="url(#glow)"/>
+  <circle cx="110" cy="330" r="150" fill="#ffffff" opacity=".08"/><circle cx="560" cy="80" r="90" fill="#ffffff" opacity=".10"/>
+  <g opacity=".9" transform="translate(78 86)">
+    <circle cx="36" cy="78" r="52" fill="#fff" opacity=".9"/><circle cx="36" cy="78" r="36" fill="#9f1239" opacity=".85"/>
+    <circle cx="88" cy="78" r="52" fill="#fff" opacity=".75"/><circle cx="88" cy="78" r="36" fill="#fb7185" opacity=".9"/>
+    <path d="M22 152 h96" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+  </g>
+  <text x="250" y="126" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="22" fill="#ffffff" opacity=".82" letter-spacing="5">WINGGO · 本地占位图</text>
+  <text x="248" y="190" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="46" font-weight="700" fill="#ffffff">芝士焗红薯</text>
+  <text x="250" y="240" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="23" fill="#ffffff" opacity=".86">红薯 · 马苏里拉</text>
+  <g transform="translate(250 290)">
+    <rect width="112" height="40" rx="20" fill="#ffffff" opacity=".2"/><text x="56" y="27" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#fff">菜品 09</text>
+  </g>
+  <path d="M0 386 Q 160 350 320 384 T 640 372 V 420 H 0 Z" fill="#000000" opacity=".10"/>
+</svg>

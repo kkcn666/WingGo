@@ -1,0 +1,42 @@
+@startuml DET-02_候选无人机过滤与排序活动图
+title 图 DET-02 候选无人机过滤、耗电估算与排序活动图（M-05，对应契约 §3.3）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam activityBackgroundColor #F7FAFC
+skinparam activityBorderColor #2C5282
+skinparam activityDiamondBackgroundColor #EBF8FF
+skinparam activityDiamondBorderColor #2C5282
+skinparam arrowColor #2D3748
+
+start
+:读取订单 P、D 坐标与总重量 W；读取全局配置 T（默认 2.5 / 2.0 / 1.5 / 8.0 / 100.0 / 5000ms）;
+:候选全集 = 全部无人机（按 id 升序；不预先剔除任何状态）;
+:初始化 candidateList = []，eligibleList = []；i = 0;
+while (i < 候选全集.size ?) is (是)
+  :取无人机 u = 候选全集[i] 与所属机巢 n；i++（循环变量）;
+  :rawNP = sqrt((n.x-P.x)^2+(n.y-P.y)^2)；rawPD = dist(P,D)；rawDN = dist(D,n)（不预先舍入）;
+  :distanceToPickup = round2(rawNP)；outboundDistance = round2(rawNP+rawPD)；returnDistance = round2(rawDN)（仅展示/返回）;
+  :estimatedOutboundEnergy = round1(takeoff + per100 * (rawNP + rawPD) / 100 + landing);
+  :estimatedReturnEnergy = round1(per100 * rawDN / 100);
+  :requiredEnergy = round1(estimatedOutboundEnergy + estimatedReturnEnergy + safetyMargin);
+  :statusReady = (u.status == STANDBY);
+  :nestAvailable = (n.status == ENABLED);
+  :energyEnough = (u.batteryPercent >= requiredEnergy);
+  :payloadEnough = (u.currentLoadGrams + W <= u.maxPayloadGrams);
+  :reasons = []；按 D1→D4 顺序，每一不满足项追加一条中文原因并置对应标志为 false;
+  :eligible = statusReady && nestAvailable && energyEnough && payloadEnough;
+  :candidateList.add(CandidateVO(u, …, eligible, reasons, rank=null));
+  if (eligible ?) then (是)
+    :eligibleList.add(该 CandidateVO);
+  endif
+endwhile (否)
+if (eligibleList 为空 ?) then (是)
+  :eligibleCount = 0；所有 candidate.rank = null；candidateList 按 id 升序;
+else (否)
+  :eligibleList 按 (distanceToPickup↑, batteryPercent↓, id↑) 排序;
+  :eligibleList 依次赋 rank = 1..n；非 eligible 按 id 升序排在后面，rank = null;
+endif
+:组合 CandidateListVO（orderId/orderNo/orderWeightGrams/P/D/eligibleCount/candidates/thresholds）;
+:auto 派单取 rank=1；无 eligible 时转为 409/60000 + DispatchFailureVO；\n人工 assign 只接受 eligible=true 的指定机，否则 409/60004;
+stop
+@enduml

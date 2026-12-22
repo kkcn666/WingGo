@@ -1,0 +1,33 @@
+# 集成测试专用配置：只连接 winggo_test，自动建表；绝不连接 winggo 演示库。
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${WINGGO_TEST_DB_HOST:127.0.0.1}:${WINGGO_TEST_DB_PORT:3307}/${WINGGO_TEST_DB_NAME:winggo_test}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&zeroDateTimeBehavior=convertToNull
+    username: ${WINGGO_TEST_DB_USER:winggo}
+    password: ${WINGGO_TEST_DB_PASSWORD:WingGoDb@2026}
+    hikari:
+      pool-name: WingGoTestHikariPool
+      maximum-pool-size: 24
+      minimum-idle: 2
+      connection-timeout: 5000
+  data:
+    redis:
+      host: ${WINGGO_TEST_REDIS_HOST:127.0.0.1}
+      port: ${WINGGO_TEST_REDIS_PORT:6379}
+      # 测试独占 Redis 逻辑库 15，避免与 8081 上正在运行的演示实例（库 0、同一套 winggo:* 键）互相污染
+      database: ${WINGGO_TEST_REDIS_DATABASE:15}
+      timeout: 500ms
+      connect-timeout: 300ms
+
+winggo:
+  jwt:
+    # 测试 profile 独立密钥，与任何本地/生产密钥无关
+    secret: ${WINGGO_TEST_JWT_SECRET:winggo-test-only-jwt-secret-2026-0123456789-abcdefghijklmnopqrstuvwxyz}
+    expire-minutes: 60
+
+logging:
+  level:
+    root: WARN
+    com.winggo: INFO
+    org.springframework: WARN
+    org.springframework.boot.web.embedded.tomcat: WARN

@@ -1,0 +1,61 @@
+@startuml DET-09_异常登记恢复关闭活动图
+title 图 DET-09 配送异常登记、恢复与关闭活动图（M-07，对应契约 §3.2）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam activityBackgroundColor #F7FAFC
+skinparam activityBorderColor #2C5282
+skinparam activityDiamondBackgroundColor #EBF8FF
+skinparam activityDiamondBorderColor #2C5282
+skinparam arrowColor #2D3748
+
+start
+:ADMIN 请求：POST /admin/orders/{orderId}/exception（登记）\n或 POST /admin/orders/{orderId}/exception/resolve（处理）;
+if (登记异常 G-08 ?) then (是)
+  :校验订单状态 ∈ {READY, ASSIGNED, DELIVERING}；否则 409/50007;
+  :记录 stage = 当前订单状态，读取关联任务/无人机;
+  :BEGIN；条件更新 orders：status='EXCEPTION'、exception_reason、exception_at、exception_recoverable\nWHERE id=? AND status=原状态;
+  if (原状态 == READY ?) then (是)
+    :recoverable=1；无任务、无人机保持 STANDBY;
+  else (否)
+    if (原状态 == ASSIGNED 且任务/无人机为 LOADING ?) then (是)
+      :recoverable=1;
+      :UPDATE delivery_task：status='EXCEPTION'、exception_reason\nWHERE id=? AND status='LOADING';
+      :UPDATE drone：status='STANDBY'、current_task_id=NULL、current_load_grams=0\nWHERE id=? AND status='LOADING' AND current_task_id=taskId;
+    else (否：DELIVERING，含无人机/任务 LANDING)
+      :recoverable=0;
+      :UPDATE delivery_task：status='EXCEPTION'、exception_reason\nWHERE id=? AND status IN ('DELIVERING','LANDING');
+      :UPDATE drone：status='RETURNING'\nWHERE id=? AND status IN ('DELIVERING','LANDING') AND current_task_id=taskId；\n（保留 current_task_id/current_load_grams，关闭异常时回收清零）;
+    endif
+  endif
+  :INSERT delivery_exception：order_id、task_id?、drone_id?、stage、reason、recoverable、status='OPEN';
+  :INSERT status_transition_log：ORDER_EXCEPTION + DRONE/TASK 迁移；COMMIT;
+  :afterCommit 删除 order detail / dashboard / drone realtime 缓存;
+  :返回 OrderDetailVO（订单 EXCEPTION；availableActions.resolveException=[CLOSE] 或 [CLOSE,REOPEN]）;
+  stop
+else (处理异常 G-09 ?)
+  :查询该订单最新 OPEN 异常记录；无 → 409/50008;
+  if (decision == CLOSE ?) then (是)
+    :BEGIN;
+    :UPDATE orders：status='CANCELLED'、cancel_reason=异常关闭说明、cancelled_at=NOW()、\nrefund_no=模拟退款号 WHERE id=? AND status='EXCEPTION';
+    :UPDATE delivery_exception：status='CLOSED'、resolution、resolved_by、resolved_at=NOW()\nWHERE id=? AND status='OPEN';
+    :若关联任务存在：UPDATE delivery_task：status='CANCELLED'、cancelled_at=NOW()、cancel_reason\nWHERE id=? AND status NOT IN ('COMPLETED','CANCELLED');
+    :若无人机 current_task_id=taskId 或 status='RETURNING'：\nUPDATE drone：status='STANDBY'、current_task_id=NULL、current_load_grams=0;
+    :写 ORDER 日志（EXCEPTION_CLOSED，EXCEPTION→CANCELLED）+ DRONE/TASK 日志；COMMIT;
+    :afterCommit 删除缓存；返回 OrderDetailVO;
+    stop
+  else (否：REOPEN)
+    if (exception.recoverable == 1 且无人机已释放（无绑定且非 RETURNING） ?) then (是)
+      :BEGIN;
+      :UPDATE orders：status='READY'、exception_reason=NULL、exception_recoverable=0\nWHERE id=? AND status='EXCEPTION'（ready_at 保留原值）;
+      :UPDATE delivery_exception：status='REOPENED'、resolution、resolved_by、resolved_at=NOW()\nWHERE id=? AND status='OPEN';
+      :若原任务存在：UPDATE delivery_task：status='CANCELLED'、cancelled_at=NOW()\nWHERE id=? AND status='EXCEPTION';
+      :写 ORDER 日志（ORDER_REOPENED，EXCEPTION→READY）+ TASK 日志；COMMIT;
+      :afterCommit 删除缓存；返回 OrderDetailVO（重新进入 READY 待派队列）;
+      stop
+    else (否：不可恢复)
+      :409 / 50009 异常不可恢复为待派单（不修改任何数据）;
+      stop
+    endif
+  endif
+endif
+@enduml

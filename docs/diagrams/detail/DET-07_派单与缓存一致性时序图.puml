@@ -1,0 +1,77 @@
+@startuml DET-07_派单与缓存一致性时序图
+title 图 DET-07 派单事务、Redis 短锁与 Cache-Aside 失效时序图（M-05 / M-10）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowColor #2D3748
+skinparam sequenceLifeLineBorderColor #2C5282
+skinparam sequenceGroupBorderColor #2C5282
+skinparam sequenceGroupBackgroundColor #F7FAFC
+
+actor "管理员\nADMIN" as ADMIN
+participant "DispatchController\n/admin/dispatch" as C
+participant "DispatchService\nM-05" as S
+participant "MySQL 8.0\n唯一事实源" as DB
+participant "Redis\n短锁 + 缓存" as R
+participant "CacheSupport\nM-10" as Cache
+
+ADMIN -> C : POST /api/v1/admin/dispatch/orders/{orderId}/auto
+C -> C : JWT + ADMIN 鉴权；@Valid 校验
+C -> S : dispatchAuto(orderId, operatorId)
+S -> DB : SELECT 订单（含当前任务）
+alt 订单状态 ∈ {ASSIGNED,DELIVERING,DELIVERED,COMPLETED} 且存在对应任务
+  S --> C : DispatchResultVO(success=true, idempotent=true, 原 task/drone)
+else 订单状态 ≠ READY
+  S --> C : 409 / 60001 DISPATCH_ORDER_NOT_READY
+else 订单 READY
+  S -> DB : SELECT 全部无人机 + 机巢（权威数据，不读缓存）
+  S -> S : 逐机判定与排序（DET-02）；无 eligible → 409/60000
+  note right of S
+    无候选：409 / 60000，data=DispatchFailureVO；
+    只读不写，不获取锁、不改任何表。
+  end note
+  S -> R : SET winggo:lock:dispatch:order:{orderId} token NX PX 5000
+  alt 获锁成功
+    R --> S : OK
+    S -> DB : BEGIN
+    S -> DB : UPDATE orders SET status='ASSIGNED', assigned_at=NOW()\nWHERE id=? AND status='READY'
+    S -> DB : INSERT delivery_task(status='LOADING')\n（active_order_id 唯一索引兜底）
+    S -> DB : UPDATE drone SET status='LOADING', current_task_id=?, current_load_grams=current_load_grams+?\nWHERE id=? AND status='STANDBY'
+    S -> DB : INSERT trace_point seq 1–5；INSERT status_transition_log（ORDER/DRONE/TASK）
+    alt 任一条件更新影响行数 ≠ 1 或唯一键冲突
+      S -> DB : ROLLBACK
+      S -> R : Lua 比对 token → DEL lock（finally）
+      S --> C : 409 / 60003 DISPATCH_CONFLICT
+    else 全部成功
+      S -> DB : COMMIT
+      S -> Cache : afterCommit：失效缓存（事务提交后才执行）
+      Cache -> R : DEL winggo:order:detail:{orderId}
+      Cache -> R : DEL winggo:dashboard:overview
+      Cache -> R : DEL winggo:drone:realtime:{droneId}
+      alt 删除失败
+        Cache -> R : 立即重试 1 次
+        note right of Cache : 仍失败：WARN，不回滚已提交事务；\nTTL 30s / 30s / 120s 到期自愈，读时回填
+      end
+      S -> R : Lua：GET == token 则 DEL lock（finally）
+      S --> C : DispatchResultVO(success=true, idempotent=false)
+    end
+  else 锁被占用
+    R --> S : nil（未获得锁）
+    S -> DB : 回读订单当前状态与任务
+    alt 已被其他请求派单成功
+      S --> C : 幂等返回原任务（success=true, idempotent=true）
+    else 仍为 READY / 其他
+      S --> C : 409 / 60002 DISPATCH_PROCESSING
+    end
+  else Redis 异常（超时/连接失败）
+    R --> S : RuntimeException
+    note right of S : catch RuntimeException → WARN；\n不阻断主流程，跳过锁，直接进入数据库事务；\n并发由条件更新 + 唯一索引兜底。
+    S -> DB : BEGIN … 与“获锁成功”分支相同的条件更新与回填
+  end
+end
+C --> ADMIN : HTTP 200 或 4xx 统一 Result（含 timestamp）
+note over DB, R
+  Cache-Aside 原则：先提交 MySQL，再删除缓存（不双写缓存值）；
+  读未命中查库后回填；E-04 追踪读取一律走 MySQL，不读缓存。
+end note
+@enduml

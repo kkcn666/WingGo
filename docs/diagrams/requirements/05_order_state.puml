@@ -1,0 +1,55 @@
+﻿@startuml 05_order_state
+title 图 2-5 翼递 WingGo 订单状态机（合法迁移、事件与守卫）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam stateBackgroundColor #F7FCFD
+skinparam stateBorderColor #1F6F8B
+skinparam stateFontSize 12
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+skinparam noteBackgroundColor #FFFDF5
+skinparam noteBorderColor #C9B27C
+skinparam noteFontSize 11
+
+state "待接单\nWAIT_ACCEPT" as WAIT_ACCEPT #F3FAFC
+state "已接单\nACCEPTED" as ACCEPTED #F3FAFC
+state "已出餐 / 待派单\nREADY" as READY #F3FAFC
+state "已派单 / 待装\nASSIGNED" as ASSIGNED #EEF8FB
+state "配送中\nDELIVERING" as DELIVERING #EEF8FB
+state "已送达 / 待确认\nDELIVERED" as DELIVERED #EEF8FB
+state "已完成\nCOMPLETED" as COMPLETED #EAF7EF
+state "已取消\nCANCELLED" as CANCELLED #F2F3F4
+state "异常\nEXCEPTION" as EXCEPTION #FFF3E8
+
+[*] --> WAIT_ACCEPT : 下单并模拟支付\nORDER_CREATED
+WAIT_ACCEPT --> ACCEPTED : 接单\nORDER_ACCEPTED
+WAIT_ACCEPT --> CANCELLED : 拒单 / 取消\nORDER_REJECTED / ORDER_CANCELLED
+ACCEPTED --> READY : 上报出餐\nORDER_READY
+ACCEPTED --> CANCELLED : 取消\nORDER_CANCELLED
+READY --> ASSIGNED : 派单成功\nORDER_DISPATCHED
+READY --> CANCELLED : 取消\nORDER_CANCELLED
+READY --> EXCEPTION : 登记异常\nORDER_EXCEPTION
+ASSIGNED --> DELIVERING : START_DELIVERY\nDELIVERY_STARTED
+ASSIGNED --> CANCELLED : 取消（未起飞）\nORDER_CANCELLED
+ASSIGNED --> EXCEPTION : 登记异常\nORDER_EXCEPTION
+DELIVERING --> DELIVERING : BEGIN_LANDING\n（订单状态不变）
+DELIVERING --> DELIVERED : CONFIRM_DELIVERED\nORDER_DELIVERED
+DELIVERING --> EXCEPTION : 登记异常\nORDER_EXCEPTION
+DELIVERED --> COMPLETED : 确认收货\nORDER_CONFIRMED
+EXCEPTION --> READY : REOPEN\nORDER_REOPENED
+EXCEPTION --> CANCELLED : CLOSE\nEXCEPTION_CLOSED
+COMPLETED --> [*]
+CANCELLED --> [*]
+
+note bottom of DELIVERED
+  送达后 CONFIRM_RETURNED / COMPLETE_CHARGING 只推进无人机与任务（不改变订单状态）；
+  确认收货与返航 / 充电并行；评价在 COMPLETED 后仅一次，不改变订单状态。
+end note
+note bottom of EXCEPTION
+  READY / ASSIGNED(LOADING) 登记 → recoverable=true，可 REOPEN 回 READY；
+  DELIVERING（含 LANDING）登记 → recoverable=false，无人机 RETURNING，只能 CLOSE。
+end note
+@enduml

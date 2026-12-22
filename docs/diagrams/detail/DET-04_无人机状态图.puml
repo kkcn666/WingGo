@@ -1,0 +1,39 @@
+@startuml DET-04_无人机状态图
+title 图 DET-04 无人机状态迁移图（drone_status，6 态，M-06 / M-07）
+hide empty description
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam stateBackgroundColor #F7FAFC
+skinparam stateBorderColor #2C5282
+skinparam arrowColor #2D3748
+skinparam roundcorner 10
+
+state "STANDBY\n待命" as STANDBY
+state "LOADING\n待装" as LOADING
+state "DELIVERING\n配送中" as DELIVERING
+state "LANDING\n降落中" as LANDING
+state "RETURNING\n返航" as RETURNING
+state "CHARGING\n充电" as CHARGING
+
+[*] --> STANDBY : 新建档案 / 种子初始态
+STANDBY --> LOADING : 派单成功\n[订单 READY；机巢 ENABLED；电量/载重达标]\n写 currentTaskId、currentLoadGrams
+LOADING --> DELIVERING : START_DELIVERY\n扣起飞+去程电量；追加轨迹 6–9
+LOADING --> STANDBY : ORDER_CANCELLED（未起飞）\n或 ORDER_EXCEPTION（ASSIGNED/LOADING）\n清空 currentTaskId / currentLoadGrams
+DELIVERING --> LANDING : BEGIN_LANDING\n扣降落电量；追加轨迹 10–11
+DELIVERING --> RETURNING : ORDER_EXCEPTION（空中异常）\n任务→EXCEPTION；保留绑定与载重至异常关闭
+LANDING --> RETURNING : CONFIRM_DELIVERED\n或 ORDER_EXCEPTION（降落阶段）\n正常送达时 currentLoadGrams=0
+RETURNING --> CHARGING : CONFIRM_RETURNED\n扣返航电量；写 returnedAt；追加轨迹 12–16
+RETURNING --> STANDBY : EXCEPTION_CLOSED\n回收：清空 currentTaskId / currentLoadGrams
+CHARGING --> STANDBY : COMPLETE_CHARGING\n电量=charging-target-percent(100)；清空任务/载重；任务 COMPLETED
+
+note right of STANDBY
+  无人机状态不提供通用人工改动接口：
+  H-10 只改档案字段，不接收 status / batteryPercent /
+  currentLoadGrams / currentTaskId；仅 H-11 在无任何任务历史时可物理删除。
+end note
+note bottom of RETURNING
+  异常返航（订单/任务 EXCEPTION）与正常返航（订单 DELIVERED、任务 RETURNING）
+  共用 RETURNING 状态；区别由订单/任务当前状态判断。
+  异常返航无 allowedEvents，只能由 ADMIN 关闭异常回收至 STANDBY。
+end note
+@enduml

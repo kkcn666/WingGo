@@ -1,0 +1,101 @@
+@startuml DET-08_状态推进与缓存失效时序图
+title 图 DET-08 状态推进、确认收货并行与缓存失效时序图（M-04 / M-07 / M-10）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowColor #2D3748
+skinparam sequenceLifeLineBorderColor #2C5282
+skinparam sequenceGroupBorderColor #2C5282
+skinparam sequenceGroupBackgroundColor #F7FAFC
+
+actor "管理员\nADMIN" as ADMIN
+actor "消费者\nCUSTOMER" as CUSTOMER
+participant "OrderController\nM-04 / M-07" as OC
+participant "DeliveryStateService\nM-07" as SS
+participant "MySQL 8.0" as DB
+participant "CacheSupport\nM-10 + Redis" as Cache
+
+== 管理员手动推进：POST /admin/orders/{orderId}/delivery/advance ==
+ADMIN -> OC : {event:"START_DELIVERY", remark?}
+OC -> OC : JWT + ADMIN；@Valid
+OC -> SS : advance(orderId, event, operator)
+SS -> DB : SELECT 订单 + 当前/最近任务 + 关联无人机
+alt 订单没有任务
+  SS --> OC : 409 / 80003（无活跃配送任务）
+else 事件不在 allowedEvents（重复/跳级/回退/状态已变）
+  SS --> OC : 409 / 80001；不写库、不扣电、不追加轨迹
+else 允许推进（ASSIGNED / LOADING / LOADING）
+  SS -> DB : BEGIN
+  SS -> DB : UPDATE orders SET status='DELIVERING', delivering_at=NOW()\nWHERE id=? AND status='ASSIGNED'
+  SS -> DB : UPDATE delivery_task SET status='DELIVERING', started_at=NOW()\nWHERE id=? AND status='LOADING'
+  SS -> DB : UPDATE drone SET status='DELIVERING', battery_percent=?\nWHERE id=? AND status='LOADING' AND current_task_id=?
+  SS -> DB : INSERT trace_point seq 6–9；INSERT status_transition_log（ORDER/DRONE/TASK）
+  alt 任一条件更新影响行数 ≠ 1
+    SS -> DB : ROLLBACK
+    SS --> OC : 409 / 80002（状态并发冲突）
+  else 全部成功
+    SS -> DB : COMMIT
+    SS -> Cache : afterCommit 删除缓存
+    Cache -> Cache : DEL order detail / dashboard / drone realtime（失败重试 1 次）
+    SS --> OC : OrderDetailVO（最新订单）
+  end
+end
+OC --> ADMIN : HTTP 200 / 4xx 统一 Result
+note over SS, DB
+  BEGIN_LANDING：只追加轨迹 10–11、扣 landing 电量，订单保持 DELIVERING；
+  CONFIRM_DELIVERED：订单 DELIVERED、任务/无人机 LANDING→RETURNING，载重清零；
+  CONFIRM_RETURNED：任务/无人机 RETURNING→CHARGING，追加 12–16、扣返航电；
+  COMPLETE_CHARGING：无人机 CHARGING→STANDBY 电量=100，任务 CHARGING→COMPLETED，清空任务/载重；
+  以上每一步都先以 WHERE status=原状态 条件更新，影响行数≠1 即回滚并返回 80002。
+end note
+
+== 并行 A：消费者确认收货（只改订单线，可与返航/充电同时发生）==
+CUSTOMER -> OC : POST /orders/{id}/confirm
+OC -> DB : UPDATE orders SET status='COMPLETED', completed_at=NOW()\nWHERE id=? AND customer_id=? AND status='DELIVERED'
+alt 影响行数 = 1
+  OC -> DB : INSERT status_transition_log（ORDER_CONFIRMED，operator=消费者）
+  OC -> Cache : afterCommit DEL order detail / dashboard
+  OC --> CUSTOMER : OrderDetailVO（completedAt 已写）
+else 影响行数 = 0
+  OC -> DB : 回读订单归属与状态
+  alt 本人订单且已 COMPLETED
+    OC --> CUSTOMER : 409 / 50010 ORDER_ALREADY_CONFIRMED
+  else 非本人订单
+    OC --> CUSTOMER : 403 / 30001（数据越权）
+  else 其他状态
+    OC --> CUSTOMER : 409 / 50001（订单状态不允许该操作）
+  end
+end
+note over OC, DB
+  确认收货只更新 orders + ORDER 日志，不读取也不修改 delivery_task / drone；
+  因此可与 CONFIRM_RETURNED / COMPLETE_CHARGING 并行，不互相阻塞、不共享行锁。
+end note
+
+== 并行 B：管理员推进返航/充电（只改任务与无人机线）==
+ADMIN -> OC : advance("CONFIRM_RETURNED")
+OC -> SS : advance(orderId, "CONFIRM_RETURNED", operator)
+SS -> DB : BEGIN；条件更新 delivery_task RETURNING→CHARGING；\n条件更新 drone RETURNING→CHARGING；写 returnedAt；扣返航电；追加轨迹 12–16；写日志；COMMIT
+SS -> Cache : afterCommit 删除 order detail / dashboard / drone realtime
+SS --> OC : OrderDetailVO（订单可仍为 DELIVERED，也可已为 COMPLETED）
+note over SS, DB
+  CONFIRM_RETURNED 与 COMPLETE_CHARGING 的 allowedEvents 只由任务/无人机状态决定，
+  不要求订单为 DELIVERED；即使订单已 COMPLETED，只要任务为 RETURNING/CHARGING 仍可推进。
+end note
+
+== 读路径：GET /orders/{id}（E-03）与 GET /orders/{id}/tracking（E-04）==
+ADMIN -> OC : GET /orders/{id}
+OC -> DB : 鉴权与数据归属校验（本人 / 本店 / ADMIN；越权 403/30001）
+OC -> Cache : GET winggo:order:detail:{orderId}
+alt 缓存命中
+  Cache --> OC : 订单详情快照（availableActions 命中重算覆盖）
+  OC -> OC : 按当前登录角色与归属重算 availableActions 并覆盖
+else 未命中 / 反序列化失败 / Redis 异常
+  OC -> DB : SELECT 订单 + 明细 + 评价 + 时间线 + 任务/无人机
+  OC -> Cache : SETEX winggo:order:detail:{orderId} 30s（best effort；失败仅 WARN）
+  OC -> OC : 按当前登录角色与归属重算 availableActions
+end
+OC --> ADMIN : OrderDetailVO
+ADMIN -> OC : GET /orders/{id}/tracking
+OC -> DB : 只读 MySQL：订单 + 时间线 + 当前/最近任务 + 轨迹点 + 无人机
+OC --> ADMIN : TrackingVO（不读订单详情缓存，避免缓存陈迹）
+@enduml

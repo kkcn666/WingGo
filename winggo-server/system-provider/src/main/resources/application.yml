@@ -1,0 +1,91 @@
+# 翼递 WingGo 后端默认配置（提交到仓库；不含真实密钥）
+# 所有敏感值均来自环境变量；本机演示值见 application-local.yml.example。
+server:
+  port: ${WINGGO_SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
+  tomcat:
+    uri-encoding: UTF-8
+    # 显式指定 Tomcat 工作目录，避免部分受限环境无法在用户 Temp 目录创建临时目录；
+    # 默认 ./target/tomcat（相对启动目录；可用 WINGGO_TOMCAT_BASEDIR 覆盖）。
+    basedir: ${WINGGO_TOMCAT_BASEDIR:./target/tomcat}
+
+spring:
+  application:
+    name: winggo-server
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${WINGGO_DB_HOST:127.0.0.1}:${WINGGO_DB_PORT:3306}/${WINGGO_DB_NAME:winggo}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&zeroDateTimeBehavior=convertToNull&rewriteBatchedStatements=true
+    username: ${WINGGO_DB_USER:winggo}
+    password: ${WINGGO_DB_PASSWORD:}
+    hikari:
+      pool-name: WingGoHikariPool
+      maximum-pool-size: 20
+      minimum-idle: 2
+      connection-timeout: 5000
+      validation-timeout: 3000
+  data:
+    redis:
+      host: ${WINGGO_REDIS_HOST:127.0.0.1}
+      port: ${WINGGO_REDIS_PORT:6379}
+      password: ${WINGGO_REDIS_PASSWORD:}
+      database: ${WINGGO_REDIS_DATABASE:0}
+      # 失败要快：Redis 不可用时单次命令最多等待 500ms；随后由 winggo.cache.redis-failure-backoff-ms 熔断退避
+      timeout: 500ms
+      connect-timeout: 300ms
+      lettuce:
+        shutdown-timeout: 100ms
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    default-statement-timeout: 10
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+  mapper-locations: classpath*:mapper/**/*.xml
+
+winggo:
+  jwt:
+    # 必须通过环境变量 WINGGO_JWT_SECRET 提供至少 32 字节的随机密钥；缺失时应用启动失败
+    secret: ${WINGGO_JWT_SECRET:}
+    expire-minutes: ${WINGGO_JWT_EXPIRE_MINUTES:720}
+  dispatch:
+    energy-per-100-units: 2.5
+    takeoff-energy-percent: 2.0
+    landing-energy-percent: 1.5
+    safety-margin-percent: 8.0
+    charging-target-percent: 100.0
+    lock-ttl-ms: 5000
+  cache:
+    order-detail-ttl-seconds: 30
+    drone-realtime-ttl-seconds: 120
+    dashboard-ttl-seconds: 30
+    # Redis 访问失败后的快速降级窗口（毫秒）：窗口内直接查库/跳过缓存，避免每个请求等待 Redis 超时
+    redis-failure-backoff-ms: ${WINGGO_REDIS_FAILURE_BACKOFF_MS:3000}
+  cors:
+    allowed-origin-patterns: "*"
+
+logging:
+  level:
+    root: INFO
+    com.winggo: INFO
+    org.springframework.web: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

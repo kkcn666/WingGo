@@ -1,0 +1,43 @@
+@startuml OUT-04_部署拓扑图
+!pragma layout smetana
+title 图 OUT-04 翼递 WingGo 部署拓扑与运行端口
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+node "用户终端" as CLIENTS {
+  node "PC 浏览器\nADMIN / MERCHANT" as PC
+  node "手机浏览器\nCUSTOMER H5（375–430px）" as H5
+}
+
+node "Nginx :80（生产入口）" as NGINX {
+  artifact "PC 静态站点  /" as PC_DIST
+  artifact "移动 H5 静态站点  /m/" as M_DIST
+  artifact "/api/ 反向代理" as API_PROXY
+}
+
+node "单机应用主机（原型部署）" as HOST {
+  node "winggo-server :8080\nSpring Boot 3 / Java 17\ncontext-path=/api" as APP
+  database "MySQL 8.0\n127.0.0.1:3306（本机验证 3307）\n库 winggo / winggo_test" as MYSQL
+  rectangle "Redis 7.2+\n127.0.0.1:6379\n可缺省降级" as REDIS
+}
+
+PC --> NGINX : HTTP :80
+H5 --> NGINX : HTTP :80
+NGINX --> PC_DIST : try_files → index.html
+NGINX --> M_DIST : try_files → /m/index.html
+NGINX --> APP : /api/ → http://127.0.0.1:8080
+APP --> MYSQL : JDBC\nserverTimezone=Asia/Shanghai
+APP ..> REDIS : 缓存 / 短锁（不可用则降级）
+
+note bottom of NGINX
+  开发态：PC Vite :5173、移动 Vite :5174；
+  两者均以 /api 代理 → VITE_API_TARGET || http://localhost:8080。
+  生产态：Nginx 托管 PC dist（/）与 mobile dist（/m/），
+  history 路由回退各自 index.html；/images/ 使用前端 public 本地占位图。
+end note
+note bottom of REDIS
+  Redis 不可用不是故障：所有缓存/锁 catch RuntimeException 并 WARN，
+  业务读库、派单退化到数据库条件更新，健康检查仍 HTTP 200。
+end note
+@enduml

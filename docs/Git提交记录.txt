@@ -1,0 +1,9 @@
+7df25f0 2026-12-20 21:43:30 +0800 fix(scripts): quote JVM system properties for Windows PowerShell 5.1
+02929c3 2026-12-20 21:42:27 +0800 docs: add illustrated Word process summary for WingGo delivery
+86a4193 2026-12-20 21:23:41 +0800 docs: finalize experiment report, archive checklist and unify cross-document metrics
+cefedbd 2026-12-20 21:08:49 +0800 test(delivery): add independent E2E, browser/Nginx verification, test reports and README
+66267b3 2026-12-20 20:49:47 +0800 feat(mobile): build WingGo consumer H5 ordering, tracking and review flow
+0e44206 2026-12-20 20:49:39 +0800 feat(pc): build WingGo admin, dispatch, fleet, dashboard and merchant workbench
+5d47be9 2026-12-20 20:49:29 +0800 feat(server): implement WingGo Spring Boot backend with tests and Redis resilience
+d25c6b4 2026-12-20 20:49:21 +0800 docs: add WingGo feasibility, requirements, outline/detail design, diagrams and contract
+2e0461d 2026-12-20 19:59:01 +0800 chore: freeze WingGo baseline contract, schema, seed and placeholders

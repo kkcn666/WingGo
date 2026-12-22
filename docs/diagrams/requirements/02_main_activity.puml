@@ -1,0 +1,86 @@
+﻿@startuml 02_main_activity
+title 图 2-2 翼递 WingGo 主流程活动图（含派单判定、取消/异常分支与送达后并行线）
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam activityBackgroundColor #F7FCFD
+skinparam activityBorderColor #1F6F8B
+skinparam activityDiamondBackgroundColor #FFF7E6
+skinparam activityDiamondBorderColor #B8862B
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+skinparam noteBackgroundColor #FFFDF5
+skinparam noteBorderColor #C9B27C
+
+start
+:【消费者】浏览已通过审核商家的菜单，加入购物车\n（一次仅限同一商家）;
+:【消费者】选择收货地址、填写备注并提交订单\n（requestId 幂等；支付为模拟支付）;
+:【系统】校验可售性（商家 APPROVED、菜品 APPROVED+ON_SALE）\n按 DB 重算金额/重量并写入订单快照\n生成 WAIT_ACCEPT 订单（模拟支付成功）;
+:【商家】在 PC 接单工作台查看本店 WAIT_ACCEPT 订单;
+if (商家是否接单？) then (接单)
+  :【商家】接单：WAIT_ACCEPT → ACCEPTED\n备餐后上报出餐：ACCEPTED → READY（进入待派队列）;
+else (拒单)
+  :【商家】填写拒单原因（1–200 字，必填）\nWAIT_ACCEPT → CANCELLED；写 cancelReason / 模拟 refundNo;
+  :【消费者】查看订单已取消与模拟退款结果;
+  stop
+endif
+if (派单前是否取消？) then (是：WAIT_ACCEPT / ACCEPTED / READY)
+  :【消费者/管理员】取消订单：→ CANCELLED（无任务）\n写 cancelReason / cancelledAt / 模拟 refundNo;
+  stop
+else (否)
+endif
+:【平台管理员】打开调度中心，查看 READY 待派队列\n选择订单，触发自动派单或人工选机;
+:【系统】逐机硬条件判定：STANDBY、机巢 ENABLED、\n电量 ≥ 需求耗电、当前载重 + 订单重量 ≤ 最大载重\n计算距离、估算耗电与 requiredEnergy;
+if (是否有可用无人机？) then (否：eligibleCount = 0)
+  :【系统】订单保持 READY，不绑定无人机\n返回 409/60000 + DispatchFailureVO 逐机原因;
+  :【平台管理员】登记异常或稍后重试\n（取消、异常登记/恢复/关闭详见图 2-3）;
+  stop
+else (是)
+  if (采用哪类派单？) then (自动：rank=1)
+    :【平台管理员】自动派单：按 distanceToPickup 升序 →\nbatteryPercent 降序 → id 升序，取 rank=1;
+  else (人工：调度员选机)
+    :【平台管理员】仅可选择 eligible=true 的候选机\n（否则 409/60004）;
+  endif
+  :【系统】Redis SET NX PX 订单级短锁（失败 → 409/60002）\nMySQL 事务条件更新：订单 READY→ASSIGNED，无人机 STANDBY→LOADING\n新建任务 LOADING（active_order_id 唯一）\n写任务时间戳、载重与前 5 个轨迹点;
+  if (条件更新受影响行数 ≠ 1 或并发冲突？) then (是)
+    :【系统】回滚事务，返回 409/60003\n订单保持 READY，无重复任务;
+    stop
+  else (否：派单成功 / 待装)
+    :【系统】订单 ASSIGNED，无人机 LOADING，任务 LOADING\n写状态日志与初始轨迹;
+  endif
+endif
+if (已派单且无人机仍为 LOADING，是否取消？) then (是)
+  :【消费者/管理员】同一事务：订单 → CANCELLED，任务 → CANCELLED\n无人机 → STANDBY，清空 currentTaskId / currentLoadGrams\n写模拟 refundNo;
+  stop
+else (否)
+endif
+:【平台管理员】查看 allowedEvents，点击 START_DELIVERY（装餐完成 / 起飞）;
+:【系统】订单 ASSIGNED→DELIVERING；无人机/任务 LOADING→DELIVERING\n扣起飞+去程能耗，追加轨迹点 6–9;
+if (配送中是否发生异常？) then (是)
+  :【平台管理员】登记异常：订单 → EXCEPTION\n无人机 → RETURNING（安全返航），任务 → EXCEPTION\n异常记录 OPEN，recoverable=false；后续只能关闭（见图 2-3）;
+  :【消费者】查看异常状态；管理员关闭异常后订单 → CANCELLED;
+  stop
+else (否)
+endif
+:【平台管理员】点击 BEGIN_LANDING（开始降落）\n无人机/任务 → LANDING（订单仍 DELIVERING）\n扣降落能耗，追加轨迹 10–11;
+:【平台管理员】点击 CONFIRM_DELIVERED（确认送达）\n订单 → DELIVERED；无人机/任务 → RETURNING；载重清零，不追加点;
+fork
+  :【消费者】查看 DELIVERED 状态、时间线与模拟轨迹;
+  if (是否确认收货？) then (是)
+    :【消费者】确认收货：DELIVERED → COMPLETED，写 completedAt;
+    if (是否评价？) then (是)
+      :【消费者】提交 1–5 星评价（仅一次）\n写 review 并聚合商家评分;
+    else (暂不评价)
+      :【消费者】可稍后在订单详情评价\n（仅 COMPLETED 且未评价时可评）;
+    endif
+  else (暂不确认)
+    :【消费者】订单保持 DELIVERED\n可稍后确认，不影响无人机返航/充电;
+  endif
+fork again
+  :【平台管理员】CONFIRM_RETURNED（返航到达）\n无人机/任务 RETURNING → CHARGING\n扣返航能耗，追加轨迹 12–16;
+  :【平台管理员】COMPLETE_CHARGING（充电完成）\n无人机 CHARGING → STANDBY（电量恢复 100）\n任务 CHARGING → COMPLETED，清空任务/载重;
+end fork
+:【消费者】查看最终订单/任务状态（订单 COMPLETED 或 DELIVERED）;
+stop
+@enduml

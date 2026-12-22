@@ -1,0 +1,56 @@
+﻿@startuml 04_exception_activity
+title 图 2-4 翼递 WingGo 配送异常登记、恢复与关闭活动图
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam activityBackgroundColor #F7FCFD
+skinparam activityBorderColor #1F6F8B
+skinparam activityDiamondBackgroundColor #FFF7E6
+skinparam activityDiamondBorderColor #B8862B
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 11
+
+start
+:【平台管理员】在订单总览 / 调度中心 / 订单详情发起配送异常处理\n（登记异常、恢复为待派、关闭异常；按钮依据 availableActions.exception / resolveException）;
+if (操作类型？) then (登记配送异常)
+  if (当前订单状态是否允许登记异常？) then (否：其他状态)
+    :【系统】409 / 50007（当前状态不可登记异常）\n业务表不变;
+    stop
+  else (是：READY / ASSIGNED / DELIVERING)
+    switch (登记时订单所处阶段（含任务 / 无人机状态）)
+      case (READY（无任务）)
+        :【系统】订单 → EXCEPTION\n异常记录 OPEN，recoverable=true\n写 exceptionReason / exceptionAt 与 ORDER_EXCEPTION 日志;
+      case (ASSIGNED（任务 / 无人机 LOADING）)
+        :【系统】订单 → EXCEPTION，任务 → EXCEPTION\n无人机 → STANDBY，清空任务 / 载重\n异常记录 OPEN，recoverable=true；写状态日志;
+      case (DELIVERING（含任务 / 无人机 LANDING）)
+        :【系统】订单 → EXCEPTION，任务 → EXCEPTION\n无人机 → RETURNING（安全返航）\n异常记录 OPEN，recoverable=false；写状态日志;
+    endswitch
+  endif
+else (恢复或关闭已有异常)
+  if (是否存在 OPEN 异常记录？) then (否)
+    :【系统】409 / 50008（没有待处理异常）\n业务表不变;
+    stop
+  else (是)
+    :【平台管理员】读取 OPEN 异常记录\n（stage、recoverable、关联 task / drone）;
+  endif
+endif
+:异常记录处于 OPEN，等待管理员处理\n（登记后可立即处理，也可稍后处理；期间订单保持 EXCEPTION）;
+if (平台管理员的处理决定？) then (REOPEN：恢复为待派单)
+  if (存在 OPEN 记录且 recoverable=true\n且无人机已释放？) then (是)
+    :【系统】订单 EXCEPTION → READY\n原任务（若有）→ CANCELLED\n异常记录 → REOPENED，清空 exceptionReason / exceptionRecoverable\n写 ORDER_REOPENED 状态日志;
+    :【平台管理员】订单回到 READY 待派队列\n可重新执行自动派单或人工选机（图 2-2、图 2-8）;
+    stop
+  else (否：空中异常或不存在 OPEN 记录)
+    :【系统】409 / 50009（异常不可恢复）\n或 409 / 50008（没有待处理异常）\n业务表不变;
+    stop
+  endif
+elseif (CLOSE：关闭异常) then (CLOSE)
+  :【系统】同一事务：异常记录 → CLOSED\n订单 → CANCELLED（cancelReason 记录异常关闭），写 cancelledAt\n任务（若有）→ CANCELLED\n若无人机仍绑定该任务或为 RETURNING → STANDBY，清空任务 / 载重\n写模拟 refundNo 与状态日志;
+  :【消费者】查看订单已取消与模拟退款结果;
+  stop
+else (暂不处理)
+  :【系统】订单保持 EXCEPTION，异常记录保持 OPEN\n可稍后执行 CLOSE 或 REOPEN;
+  stop
+endif
+@enduml

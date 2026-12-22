@@ -1,0 +1,200 @@
+﻿@startuml 09_er_sketch
+title 图 2-9 翼递 WingGo 需求阶段 ER 草图（主要实体、关键属性、关系与约束）
+hide circle
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classBackgroundColor #F8FCFD
+skinparam classBorderColor #2B7A8C
+skinparam classFontSize 11
+skinparam classAttributeFontSize 10
+skinparam arrowColor #3D5A80
+skinparam arrowFontSize 10
+
+entity "sys_user 用户" as sys_user {
+  id : BIGINT <<PK>>
+  username : VARCHAR（30） <<UK>>
+  phone : VARCHAR（20） <<UK>>
+  password_hash : VARCHAR（100）
+  nickname : VARCHAR（50）
+  role : CUSTOMER / MERCHANT / ADMIN
+  status : ACTIVE / DISABLED
+}
+
+entity "consumer_address 收货地址" as consumer_address {
+  id : BIGINT <<PK>>
+  user_id : BIGINT <<FK>>
+  receiver_name / phone
+  address_detail
+  x / y : DECIMAL（8,2），0–1000
+  is_default : 0 / 1
+}
+
+entity "merchant 商家 / 入驻申请" as merchant {
+  id : BIGINT <<PK>>
+  owner_user_id : BIGINT <<FK,UK>>
+  shop_name : VARCHAR（80） <<UK>>
+  contact_name / contact_phone
+  address_detail
+  pickup_x / pickup_y : 0–1000
+  business_hours
+  status : PENDING / APPROVED / REJECTED
+  audit_remark / audited_by / audited_at
+}
+
+entity "dish_category 菜品分类" as dish_category {
+  id : BIGINT <<PK>>
+  merchant_id : BIGINT <<FK>>
+  name : VARCHAR（30）
+  sort_order : INT
+  <<UK: merchant_id + name>>
+}
+
+entity "dish 菜品" as dish {
+  id : BIGINT <<PK>>
+  merchant_id : BIGINT <<FK>>
+  category_id : BIGINT <<FK>>
+  name / description
+  price : DECIMAL（10,2）
+  weight_grams : INT
+  image_url
+  status : ON_SALE / OFF_SALE
+  audit_status : PENDING / APPROVED / REJECTED
+  audit_remark / sales_count / deleted
+}
+
+entity "drone_nest 机巢" as drone_nest {
+  id : BIGINT <<PK>>
+  code : VARCHAR（30） <<UK>>
+  name : VARCHAR（50） <<UK>>
+  location_name
+  x / y : 0–1000
+  capacity : 1–20
+  status : ENABLED / DISABLED
+  remark
+}
+
+entity "drone 无人机" as drone {
+  id : BIGINT <<PK>>
+  code : VARCHAR（30） <<UK>>
+  model
+  nest_id : BIGINT <<FK>>
+  max_payload_grams
+  battery_percent : 0–100
+  status : STANDBY / LOADING / DELIVERING / LANDING / RETURNING / CHARGING
+  current_load_grams
+  current_task_id : 逻辑引用
+  energy_per_100_units : 档案值（仅展示）
+}
+
+entity "orders 订单" as orders {
+  id : BIGINT <<PK>>
+  order_no : VARCHAR（40） <<UK>>
+  customer_id : BIGINT <<FK>>
+  merchant_id : BIGINT <<FK>>
+  request_id : 幂等号 <<UK: customer_id + request_id>>
+  -- 收货 / 取餐快照（名称、地址、坐标）--
+  product_amount / delivery_fee / total_amount
+  total_weight_grams
+  status : WAIT_ACCEPT→…→COMPLETED；CANCELLED / EXCEPTION
+  pay_status : SIMULATED_PAID
+  payment_no / paid_at / refund_no
+  cancel_reason / exception_reason / exception_recoverable
+  -- 时间戳：accepted/ready/assigned/delivering/delivered/completed/cancelled/exception_at --
+}
+
+entity "order_item 订单明细" as order_item {
+  id : BIGINT <<PK>>
+  order_id : BIGINT <<FK>>
+  dish_id : BIGINT <<FK>>
+  dish_name / dish_image
+  unit_price : DECIMAL（10,2）
+  quantity : 1–99
+  weight_grams / subtotal
+  <<名称、价格、重量均保存快照>>
+}
+
+entity "delivery_task 配送任务" as delivery_task {
+  id : BIGINT <<PK>>
+  task_no : VARCHAR（40） <<UK>>
+  order_id : BIGINT <<FK>>
+  drone_id : BIGINT <<FK>>
+  nest_id : BIGINT <<FK>>
+  status : LOADING / DELIVERING / LANDING / RETURNING / CHARGING / COMPLETED / CANCELLED / EXCEPTION
+  started_at / delivered_at / returned_at / completed_at
+  active_order_id : 生成列，活跃时=order_id，<<UK>>
+}
+
+entity "trace_point 模拟轨迹点" as trace_point {
+  id : BIGINT <<PK>>
+  order_id : BIGINT <<FK>>
+  task_id : BIGINT <<FK>>
+  drone_id : BIGINT <<FK>>
+  seq : INT，从 1 递增 <<UK: task_id + seq>>
+  x / y : 0–1000
+  point_type : NEST / PICKUP / DELIVERY / WAYPOINT
+  label / recorded_at
+  <<只存已走点；完整 16 点路线由坐标重建>>
+}
+
+entity "review 订单评价" as review {
+  id : BIGINT <<PK>>
+  order_id : BIGINT <<FK,UK>>
+  user_id : BIGINT <<FK>>
+  merchant_id : BIGINT <<FK>>
+  rating : 1–5
+  content : VARCHAR（500）
+  tags : CSV（最多 5 个）
+  created_at
+}
+
+entity "delivery_exception 异常记录" as delivery_exception {
+  id : BIGINT <<PK>>
+  order_id : BIGINT <<FK>>
+  task_id : BIGINT <<FK,可空>>
+  drone_id : BIGINT <<FK,可空>>
+  stage : READY / ASSIGNED / DELIVERING
+  reason
+  recoverable : 0 / 1
+  status : OPEN / CLOSED / REOPENED
+  resolution / resolved_by / resolved_at
+}
+
+entity "status_transition_log 状态日志" as status_transition_log {
+  id : BIGINT <<PK>>
+  resource_type : ORDER / DRONE / TASK
+  resource_id
+  order_id
+  from_status / to_status
+  event : ORDER_CREATED / … / ORDER_REOPENED
+  operator_id / operator_role / remark
+  created_at
+}
+
+' ---------------- 主要关系（IE 记法：|| 一，o{ 零或多） ----------------
+sys_user ||--o{ consumer_address : 拥有
+sys_user ||--o| merchant : 店主（0..1）
+merchant ||--o{ dish_category : 分类
+merchant ||--o{ dish : 菜品
+dish_category ||--o{ dish : 归属
+drone_nest ||--o{ drone : 停放
+sys_user ||--o{ orders : 下单
+merchant ||--o{ orders : 被下单
+orders ||--|{ order_item : 明细
+dish ||--o{ order_item : 快照来源
+orders ||--o{ delivery_task : 配送任务（历史可多条）
+drone ||--o{ delivery_task : 执行
+drone_nest ||--o{ delivery_task : 起飞机巢
+delivery_task ||--o{ trace_point : 已走轨迹
+drone ||--o{ trace_point : 记录无人机
+orders ||--o| review : 评价（0..1）
+sys_user ||--o{ review : 评价人
+merchant ||--o{ review : 被评商家
+orders ||--o{ delivery_exception : 异常记录
+delivery_task ||--o{ delivery_exception : 关联任务
+orders ||--o{ status_transition_log : 时间线
+sys_user ||--o{ status_transition_log : 操作人
+@enduml
+
