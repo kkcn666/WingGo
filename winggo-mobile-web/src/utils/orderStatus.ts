@@ -189,7 +189,7 @@ export function getPhaseCopy(phase: string | null | undefined, orderStatus?: str
     if (phase === 'CHARGING') {
       return { title: '订单已完成', subtitle: '餐品已送达，无人机已返回机巢充电。', tone: 'done' }
     }
-    return { title: '订单已完成', subtitle: '感谢使用翼递，期待再次为你起飞。', tone: 'done' }
+    return { title: '订单已完成', subtitle: '感谢使用翼递WingGo，期待再次为你起飞。', tone: 'done' }
   }
 
   switch (phase) {
@@ -212,7 +212,7 @@ export function getPhaseCopy(phase: string | null | undefined, orderStatus?: str
     case 'CHARGING':
       return { title: '无人机充电中', subtitle: '餐品已送达，无人机已返回机巢充电。', tone: 'progress' }
     case 'COMPLETED':
-      return { title: '配送已完成', subtitle: '感谢使用翼递，期待再次为你起飞。', tone: 'done' }
+      return { title: '配送已完成', subtitle: '感谢使用翼递WingGo，期待再次为你起飞。', tone: 'done' }
     default:
       return { title: '订单处理中', subtitle: '请稍候，订单状态正在更新。', tone: 'waiting' }
   }

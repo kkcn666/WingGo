@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 翼递 WingGo · Lead 独立端到端接口验收脚本（Node 24 内置 fetch）
+ * 翼递WingGo · Lead 独立端到端接口验收脚本（Node 24 内置 fetch）
  *
  * 用法（先确保后端运行；默认 127.0.0.1:8081）：
  *   node scripts/lead-e2e.mjs --reset        # 先重建 winggo 演示库再执行

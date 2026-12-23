@@ -1,7 +1,7 @@
 ## 结构迁移版本
 
 在项目根目录执行以下命令。
-# 翼递 WingGo 校园无人机外卖配送系统
+# 翼递WingGo无人机外卖配送平台
 
 ## 环境与启动
 Java 17 或 21（目标 17），Maven 3.9，Node.js 24，MySQL Community 8.0，Redis 7.2，Nginx。使用独立教学环境，禁止接入生产数据。
@@ -30,9 +30,9 @@ Java 17 或 21（目标 17），Maven 3.9，Node.js 24，MySQL Community 8.0，R
 
 ## 以下为原版归档记录（旧路径与哈希仅供历史对照）
 
-# 翼递 WingGo · 后端（winggo-server）
+# 翼递WingGo · 后端（winggo-server）
 
-> 无人机外卖配送接单平台「翼递 WingGo」的后端服务：Java 17 + Spring Boot 3.2.12 + MyBatis-Plus 3.5.7 + MySQL 8 + Redis + JWT + BCrypt。
+> 无人机外卖配送接单平台「翼递WingGo」的后端服务：Java 17 + Spring Boot 3.2.12 + MyBatis-Plus 3.5.7 + MySQL 8 + Redis + JWT + BCrypt。
 >
 > 接口与数据契约以 [`../docs/接口与数据契约.md`](../docs/接口与数据契约.md) 为准；实现口径补充见 [`../docs/变更说明.md`](../docs/变更说明.md) 的 CHG-002 / CHG-003；真实测试记录见 [`TEST_RESULTS.md`](TEST_RESULTS.md)。
 

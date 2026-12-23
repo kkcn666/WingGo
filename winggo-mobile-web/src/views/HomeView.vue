@@ -222,8 +222,8 @@ onActivated(() => {
       <div class="home-brand">
         <BrandMark :size="38" />
         <span class="home-brand__text">
-          <span class="home-brand__name">翼递 <small>WingGo</small></span>
-          <span class="home-brand__sub">校园低空外卖 · 无人机直达</span>
+          <span class="home-brand__name">翼递<small>WingGo</small></span>
+          <span class="home-brand__sub">无人机外卖配送平台</span>
         </span>
       </div>
       <button
@@ -245,7 +245,7 @@ onActivated(() => {
       <span class="hero__ring hero__ring--a" aria-hidden="true"></span>
       <span class="hero__ring hero__ring--b" aria-hidden="true"></span>
       <div class="hero__copy">
-        <p class="hero__kicker"><i class="live-dot" aria-hidden="true"></i> 校园低空外卖 · 教学演示</p>
+        <p class="hero__kicker"><i class="live-dot" aria-hidden="true"></i> 无人机外卖配送平台 · 教学演示</p>
         <h1 id="home-hero-title" class="hero__title">热乎的，<br /><span>从天上到楼下。</span></h1>
         <p class="hero__sub">现点现做，无人机送到楼下。</p>
       </div>
@@ -454,7 +454,7 @@ onActivated(() => {
 
         <footer class="home-foot page-x">
           <p>支付、无人机与轨迹均为教学模拟数据，不涉及真实交易与飞行。</p>
-          <p class="home-foot__brand">翼递 WingGo · 校园低空外卖</p>
+          <p class="home-foot__brand">翼递WingGo无人机外卖配送平台</p>
         </footer>
       </template>
     </van-pull-refresh>

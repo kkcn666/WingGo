@@ -181,8 +181,8 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  const base = '翼递 WingGo'
-  document.title = to.meta.title ? `${to.meta.title} · ${base}` : `${base} · 低空校园配送调度平台`
+  const base = '翼递WingGo'
+  document.title = to.meta.title ? `${to.meta.title} · ${base}` : `${base}无人机外卖配送平台`
 })
 
 export default router

@@ -86,7 +86,7 @@ async function onSubmit(): Promise<void> {
         <div class="auth-brand">
           <BrandMark :size="38" />
           <span class="auth-brand__text">
-            <span class="auth-brand__name">翼递 <small>WingGo</small></span>
+            <span class="auth-brand__name">翼递<small>WingGo</small></span>
             <span class="auth-brand__sub">CAMPUS AIR DELIVERY</span>
           </span>
         </div>
@@ -98,9 +98,9 @@ async function onSubmit(): Promise<void> {
       </div>
 
       <div class="auth-hero__copy">
-        <p class="auth-hero__kicker"><i class="live-dot" aria-hidden="true"></i> 校园低空外卖 · 教学演示</p>
+        <p class="auth-hero__kicker"><i class="live-dot" aria-hidden="true"></i> 无人机外卖配送平台 · 教学演示</p>
         <h1 class="auth-hero__title">热乎的，<br /><em>从天上到楼下。</em></h1>
-        <p class="auth-hero__sub">登录翼递，让无人机替你跑一趟。</p>
+        <p class="auth-hero__sub">登录翼递WingGo，让无人机替你跑一趟。</p>
       </div>
     </section>
 
@@ -212,7 +212,7 @@ async function onSubmit(): Promise<void> {
       </section>
 
       <p class="auth-switch">还没有账号？<router-link :to="registerLink">立即注册</router-link></p>
-      <p class="auth-foot">翼递 WingGo · 教学演示原型｜支付与无人机配送均为模拟</p>
+      <p class="auth-foot">翼递WingGo · 教学演示原型｜支付与无人机配送均为模拟</p>
     </main>
   </div>
 </template>

@@ -34,7 +34,7 @@ export const useAuthStore = defineStore('auth', () => {
   const workspaceName = computed(() => {
     if (user.value?.role === 'ADMIN') return '运营调度中心'
     if (user.value?.role === 'MERCHANT') return user.value?.merchantName || '商家工作台'
-    return '翼递工作台'
+    return '翼递WingGo工作台'
   })
 
   function setSession(auth: AuthVO): void {

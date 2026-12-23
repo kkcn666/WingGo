@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 翼递 WingGo · 真实浏览器双端验收脚本（scripts/smoke-ui.mjs）
+ * 翼递WingGo · 真实浏览器双端验收脚本（scripts/smoke-ui.mjs）
  * ---------------------------------------------------------------------------
  * 真实后端（8081 最终 jar）+ 生产构建 + Nginx（deploy/nginx.conf 临时实例 8088，见 deploy/verify-nginx-wsl.sh）。
  * 使用 Playwright-core + 本机 Chrome（headless）驱动 PC（1440×900，admin/merchant1）与移动 H5（375×812，customer1）。

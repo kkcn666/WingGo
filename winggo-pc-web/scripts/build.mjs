@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 翼递 WingGo · PC 端构建入口（npm run build）
+ * 翼递WingGo · PC 端构建入口（npm run build）
  *
  * 依次执行与契约一致的构建链：
  *   1) vue-tsc --noEmit -p tsconfig.json        —— SFC + TS 全量类型检查

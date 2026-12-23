@@ -1,4 +1,4 @@
-# 翼递 WingGo · 部署说明（Nginx 单 server：PC `/` + 移动 `/m/` + `/api/` 反代）
+# 翼递WingGo · 部署说明（Nginx 单 server：PC `/` + 移动 `/m/` + `/api/` 反代）
 
 > 配置：`deploy/nginx.conf`（标准生产配置，监听 80、静态根 `/var/www/winggo/www`、上游 `127.0.0.1:8080`）
 > 本机验证脚本：`deploy/verify-nginx-wsl.sh`（WSL 临时实例，不改系统 nginx） · 冒烟：`scripts/smoke-nginx.mjs`

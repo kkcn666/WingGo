@@ -1,5 +1,5 @@
 /**
- * 翼递 WingGo 移动端 API 类型定义。
+ * 翼递WingGo 移动端 API 类型定义。
  * 严格对应 docs/接口与数据契约.md v1.1（CHG-002）§4–§7 的字段与可空性。
  * 所有时间为 Asia/Shanghai 的 `yyyy-MM-dd HH:mm:ss` 字符串，金额为 number。
  */

@@ -13,7 +13,7 @@ const cart = useCartStore()
 
 const loggingOut = ref(false)
 
-const displayName = computed(() => auth.user?.nickname || auth.user?.username || '翼递用户')
+const displayName = computed(() => auth.user?.nickname || auth.user?.username || '翼递WingGo用户')
 const username = computed(() => (auth.user?.username ? `@${auth.user.username}` : ''))
 const maskedPhone = computed(() => auth.user?.maskedPhone || maskPhone(auth.user?.phone) || '—')
 const roleText = computed(() => auth.user?.roleLabel || roleLabel(auth.user?.role))
@@ -94,7 +94,7 @@ onMounted(() => {
       <div class="profile-hero__top">
         <div class="profile-brand">
           <BrandMark :size="32" variant="white" />
-          <span class="profile-brand__name">翼递 <small>WingGo</small></span>
+          <span class="profile-brand__name">翼递<small>WingGo</small></span>
         </div>
         <span class="profile-hero__portal">消费者端</span>
       </div>
@@ -196,7 +196,7 @@ onMounted(() => {
       </button>
 
       <footer class="profile-foot">
-        <p class="profile-foot__brand">翼递 WingGo · 移动端 v1.0.0</p>
+        <p class="profile-foot__brand">翼递WingGo · 移动端 v1.0.0</p>
         <p>消费者 H5 · 校园低空外卖教学演示原型</p>
       </footer>
     </main>

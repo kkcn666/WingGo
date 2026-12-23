@@ -1,4 +1,4 @@
-# 翼递 WingGo · 消费者移动 H5（winggo-mobile-web）
+# 翼递WingGo · 消费者移动 H5（winggo-mobile-web）
 
 > 校园低空外卖配送教学演示原型 · 消费者端
 > Vue 3 + Vite + TypeScript + Vant 4 + Pinia + Vue Router + Axios

@@ -1,7 +1,7 @@
-# 翼递 WingGo · 后端测试结果（真实执行记录）
+# 翼递WingGo · 后端测试结果（真实执行记录）
 
 > 记录时间：2026-12-20 20:20–20:50（Asia/Shanghai；含 20:40 后真实联调性能问题的修复 BUG-003）  
-> 执行人：backend（翼递 WingGo 后端负责人）  
+> 执行人：backend（翼递WingGo 后端负责人）  
 > 对应任务：task-3（winggo-server 后端实现与真实自动化测试）  
 > 结论：**最终 `mvn package`（含 44 个自动化测试）真实通过：44 tests / 0 failures / 0 errors / 0 skipped**；最终 jar 为 `winggo-server/target/winggo-server.jar`（20:45:58，40,213,467 B，SHA-256 `9E8E7FB6BEEA28DBE8033E193176FE5296FC88D12CE52E51083F1BF2971D8F47`）。lead 独立 E2E 首轮运行于 20:33:20 前置包：**40/41** 通过，唯一失败项经 lead 裁定为脚本候选期望写错（非后端缺陷，已由 lead 修正脚本）；**修正后的 41 项由 lead 用最终 jar 重跑**。  
 > 本文件只记录真实执行过的命令与输出；未执行项在“未验证/待验证”中明示。

@@ -6,7 +6,7 @@ import { safeRedirect } from '@/utils/redirect'
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** 浏览器标题（追加「· 翼递 WingGo」） */
+    /** 浏览器标题（追加「· 翼递WingGo」） */
     title?: string
     /** 需要登录（未登录 → /login?redirect=...） */
     requiresAuth?: boolean
@@ -155,7 +155,7 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   const title = to.meta.title
-  document.title = title ? `${title} · 翼递 WingGo` : '翼递 WingGo · 校园低空外卖'
+  document.title = title ? `${title} · 翼递WingGo` : '翼递WingGo无人机外卖配送平台'
 })
 
 export default router

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 翼递 WingGo · Nginx 部署冒烟（scripts/smoke-nginx.mjs）
+ * 翼递WingGo · Nginx 部署冒烟（scripts/smoke-nginx.mjs）
  * 针对 deploy/nginx.conf 在临时端口（默认 http://127.0.0.1:8088，见 deploy/verify-nginx-wsl.sh）的真实实例：
  * 验证 PC / 移动 /m/ 的 history fallback、静态资源 MIME 与缓存、/api/ 反代（保留前缀）、gzip、404。
  * 用法：node scripts/smoke-nginx.mjs [--base http://127.0.0.1:8088]

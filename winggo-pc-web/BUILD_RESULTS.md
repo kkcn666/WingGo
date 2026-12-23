@@ -1,4 +1,4 @@
-# 翼递 WingGo · PC 端构建与验证结果（真实执行记录）
+# 翼递WingGo · PC 端构建与验证结果（真实执行记录）
 
 > 工程：`winggo/winggo-pc-web` · 执行日期：2026-12-20（Asia/Shanghai）  
 > 环境：Windows（PowerShell）· Node **v24.14.0** · npm **11.9.0** · JDK 17（仅用于启动真实后端做只读联调）  

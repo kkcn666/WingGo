@@ -1,5 +1,5 @@
 /**
- * 翼递 WingGo · PC 端 API 统一出口
+ * 翼递WingGo · PC 端 API 统一出口
  * 视图层只从 '@/api' 引入请求函数与类型，不直接拼 URL。
  */
 export * from './types'

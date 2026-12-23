@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 翼递 WingGo · QA 独立端到端验收脚本（scripts/verify-e2e.mjs）
+ * 翼递WingGo · QA 独立端到端验收脚本（scripts/verify-e2e.mjs）
  * ---------------------------------------------------------------------------
  * 仅使用 docs/接口与数据契约.md 的公开 HTTP 契约 + MySQL 查询 + 独立 oracle（scripts/oracle_dispatch.py），
  * 不 import 后端源码。每条检查带 TC 编号，与 docs/05_测试大纲.md / docs/06_测试报告.md 对应。

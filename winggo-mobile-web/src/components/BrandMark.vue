@@ -17,7 +17,7 @@ const gradientId = computed(() => `wg-brand-${rawId.replace(/[^a-zA-Z0-9_-]/g, '
     :height="props.size"
     viewBox="0 0 48 48"
     role="img"
-    aria-label="翼递 WingGo"
+    aria-label="翼递WingGo"
     class="brand-mark"
   >
     <defs>

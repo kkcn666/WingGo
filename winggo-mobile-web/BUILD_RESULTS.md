@@ -1,4 +1,4 @@
-# 翼递 WingGo · 移动端真实构建 / 测试 / 联调记录（BUILD_RESULTS）
+# 翼递WingGo · 移动端真实构建 / 测试 / 联调记录（BUILD_RESULTS）
 
 > 记录时间：2026-12-20（Asia/Shanghai）
 > 工程：`winggo-mobile-web`（Vue 3 + Vite + TypeScript + Vant 4 + Pinia + Vue Router + Axios）

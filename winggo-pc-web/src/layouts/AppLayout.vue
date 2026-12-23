@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
 
     <aside class="app-sidebar" :class="{ 'is-collapsed': collapsed, 'is-open': isMobile && ui.mobileNavOpen }" aria-label="主导航">
       <div class="sb-brand">
-        <RouterLink to="/" class="sb-brand-link" aria-label="翼递 WingGo 首页">
+        <RouterLink to="/" class="sb-brand-link" aria-label="翼递WingGo 首页">
           <BrandMark variant="light" :size="37" :icon-only="collapsed" />
         </RouterLink>
         <button v-if="isMobile" type="button" class="sb-close" aria-label="关闭导航" @click="ui.closeMobileNav()">
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
       </main>
 
       <footer class="app-footer">
-        <span>翼递 WingGo · 低空校园配送调度平台</span>
+        <span>翼递WingGo无人机外卖配送平台</span>
         <span class="foot-dot">·</span>
         <span>演示环境：航线 / 电量 / 位置 / 支付均为教学模拟数据</span>
       </footer>

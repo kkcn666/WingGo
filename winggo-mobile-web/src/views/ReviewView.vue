@@ -191,7 +191,7 @@ function goHome(): void {
           <van-icon name="wap-home-o" /> 返回首页
         </button>
       </div>
-      <p class="review-foot">翼递 WingGo · 教学演示原型｜评价数据真实写入后端，不涉及真实交易</p>
+      <p class="review-foot">翼递WingGo · 教学演示原型｜评价数据真实写入后端，不涉及真实交易</p>
     </div>
 
     <!-- 状态不允许评价 -->
@@ -288,7 +288,7 @@ function goHome(): void {
       <button type="button" class="wg-btn wg-btn--text review-skip" @click="goOrderDetail">
         暂不评价，返回订单详情
       </button>
-      <p class="review-foot">翼递 WingGo · 教学演示原型｜评价数据真实写入后端，不涉及真实交易</p>
+      <p class="review-foot">翼递WingGo · 教学演示原型｜评价数据真实写入后端，不涉及真实交易</p>
     </form>
 
     <!-- 吸底提交 -->

@@ -146,7 +146,7 @@ function goMobileEntry(): void {
 <template>
   <div class="login-page">
     <!-- 左侧品牌叙事区 -->
-    <section class="login-hero" aria-label="翼递 WingGo 平台介绍">
+    <section class="login-hero" aria-label="翼递WingGo 平台介绍">
       <div class="hero-decor" aria-hidden="true">
         <div class="hero-grid"></div>
         <div class="hero-glow hero-glow-a"></div>
@@ -197,7 +197,7 @@ function goMobileEntry(): void {
       <div class="hero-main">
         <div class="hero-kicker">
           <span class="live-dot"></span>
-          <span>低空校园 · 即时配送调度平台</span>
+          <span>无人机外卖配送平台</span>
         </div>
         <h1 class="hero-title">
           让每一份热餐，<br />
@@ -285,7 +285,7 @@ function goMobileEntry(): void {
 
         <div class="lp-head">
           <p class="lp-kicker">WINGGO WORKSPACE</p>
-          <h2 class="lp-title">登录翼递工作台</h2>
+          <h2 class="lp-title">登录翼递WingGo工作台</h2>
           <p class="lp-sub">管理员和商家请使用账号或手机号登录。</p>
         </div>
 

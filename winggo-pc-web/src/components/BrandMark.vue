@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 翼递 WingGo 品牌标识：折纸机翼 + 航迹弧线，是整套界面的视觉锚点 */
+/** 翼递WingGo 品牌标识：折纸机翼 + 航迹弧线，是整套界面的视觉锚点 */
 withDefaults(
   defineProps<{
     /** 图标尺寸（px） */
@@ -16,7 +16,7 @@ withDefaults(
 <template>
   <div class="brand-mark" :class="[`is-${variant}`, { 'is-icon-only': iconOnly }]" :style="{ '--brand-icon': `${size}px` }">
     <span class="bm-icon" aria-hidden="true">
-      <svg viewBox="0 0 48 48" role="img" aria-label="翼递 WingGo">
+      <svg viewBox="0 0 48 48" role="img" aria-label="翼递WingGo">
         <defs>
           <linearGradient id="bm-grad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#16b3a4" />
@@ -45,7 +45,7 @@ withDefaults(
     </span>
     <span v-if="!iconOnly" class="bm-text">
       <span class="bm-name">翼递<span class="bm-en">WingGo</span></span>
-      <span v-if="showTagline" class="bm-tag">低空校园配送调度平台</span>
+      <span v-if="showTagline" class="bm-tag">无人机外卖配送平台</span>
     </span>
   </div>
 </template>

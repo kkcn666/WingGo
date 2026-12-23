@@ -56,7 +56,7 @@ const homePath = computed(() => {
         <el-button size="large" :icon="ArrowLeft" @click="router.push('/login')">回到登录页</el-button>
       </div>
     </main>
-    <footer class="nf-foot">翼递 WingGo · 低空校园配送调度平台</footer>
+    <footer class="nf-foot">翼递WingGo无人机外卖配送平台</footer>
   </div>
 </template>
 

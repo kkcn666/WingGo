@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// 翼递 WingGo · PC 端 Vite 配置
+// 翼递WingGo · PC 端 Vite 配置
 // 开发：/api 代理到 VITE_API_TARGET（默认 http://localhost:8080，可用进程环境变量覆盖，例如 8081）
 // 生产：VITE_API_BASE 默认 /api/v1，由 Nginx 将 /api 反向代理到后端
 export default defineConfig(({ mode }) => {

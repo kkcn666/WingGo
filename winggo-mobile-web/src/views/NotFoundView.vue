@@ -10,7 +10,7 @@ const router = useRouter()
     <header class="not-found__top">
       <div class="not-found__brand">
         <BrandMark :size="38" />
-        <span>翼递 <small>WingGo</small></span>
+        <span>翼递<small>WingGo</small></span>
       </div>
     </header>
 
@@ -32,7 +32,7 @@ const router = useRouter()
       </div>
     </main>
 
-    <footer class="not-found__foot">翼递 WingGo · 校园低空外卖教学演示</footer>
+    <footer class="not-found__foot">翼递WingGo · 教学演示</footer>
   </div>
 </template>
 
