@@ -124,7 +124,14 @@ public class ReviewService {
                         .eq(Review::getMerchantId, merchant.getId())
                         .orderByDesc(Review::getCreatedAt)
                         .orderByDesc(Review::getId));
-        return PageResult.of(buildReviewVOs(result.getRecords()), result.getTotal(), p.page(), p.size());
+        List<ReviewVO> items = buildReviewVOs(result.getRecords());
+        for (ReviewVO item : items) {
+            item.setOrderId(null);
+            item.setOrderNo(null);
+            item.setUserId(null);
+            item.setUserNickname("匿名顾客");
+        }
+        return PageResult.of(items, result.getTotal(), p.page(), p.size());
     }
 
     /**

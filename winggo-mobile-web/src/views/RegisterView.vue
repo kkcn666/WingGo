@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showDialog, showFailToast, showSuccessToast } from 'vant'
-import { getErrorMessage } from '@/api/http'
+import { ApiError, getErrorMessage } from '@/api/http'
 import BrandMark from '@/components/BrandMark.vue'
 import HeroDroneArt from '@/components/HeroDroneArt.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -85,6 +85,11 @@ async function onSubmit(): Promise<void> {
     await router.replace(redirectTarget.value || '/home')
   } catch (error) {
     const message = getErrorMessage(error, '注册失败，请稍后重试')
+    if (error instanceof ApiError && error.code === 20006) {
+      errors.phone = '该手机号已注册，请直接登录或更换手机号'
+      document.getElementById('reg-phone')?.focus()
+      return
+    }
     formError.value = message
     showFailToast(message)
   } finally {

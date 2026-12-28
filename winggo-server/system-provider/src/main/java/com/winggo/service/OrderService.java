@@ -88,6 +88,7 @@ public class OrderService {
     private static final DateTimeFormatter ORDER_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+    private final FlightPlan flightPlan;
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
     private final DeliveryTaskMapper taskMapper;
@@ -358,12 +359,18 @@ public class OrderService {
         OrderDetailVO cached = cacheService.get(key, OrderDetailVO.class);
         if (cached != null) {
             cached.setAvailableActions(computeActions(cached, principal));
-            return cached;
+            return reviewForViewer(cached, principal);
         }
         OrderContext ctx = loadContext(List.of(order));
         OrderDetailVO vo = buildDetail(order, ctx, principal);
         cacheService.set(key, vo, cacheService.orderDetailTtlSeconds());
-        return vo;
+        return reviewForViewer(vo, principal);
+    }
+
+    private OrderDetailVO reviewForViewer(OrderDetailVO detail, UserPrincipal user) {
+        // Merchant reviews are anonymous and must not be joinable via order details.
+        if (user.isMerchant()) detail.setReview(null);
+        return detail;
     }
 
     /**
@@ -492,22 +499,7 @@ public class OrderService {
             vo.setProgressPercent(route.isEmpty() ? 0
                     : (int) Math.round(traveled.size() * 100.0 / route.size()));
 
-            if (OrderRules.isActiveTask(task.getStatus())) {
-                Integer minutes = switch (task.getStatus()) {
-                    case "LOADING" -> 12;
-                    case "DELIVERING" -> 7;
-                    case "LANDING" -> 2;
-                    case "RETURNING" -> 4;
-                    case "CHARGING" -> 3;
-                    default -> null;
-                };
-                vo.setEstimatedMinutesRemaining(minutes);
-                if (minutes != null) {
-                    vo.setEstimatedArrivalAt(TimeUtil.now().plusMinutes(minutes));
-                }
-            } else if (TaskStatus.COMPLETED.name().equals(task.getStatus())) {
-                vo.setEstimatedMinutesRemaining(0);
-            }
+            if (taskNest != null) flightPlan.estimate(vo, task, order, taskNest, TimeUtil.now());
             vo.setAllowedEvents(OrderRules.allowedEvents(task.getStatus()));
         } else {
             vo.setProgressPercent(0);
@@ -624,6 +616,10 @@ public class OrderService {
             }
         } catch (IllegalArgumentException e) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, e.getMessage());
+        }
+        LocalDateTime tomorrow = TimeUtil.today().plusDays(1).atStartOfDay();
+        if ((from != null && !from.isBefore(tomorrow)) || (toExclusive != null && toExclusive.isAfter(tomorrow))) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "下单日期不能晚于今天");
         }
         if (from != null && toExclusive != null && !from.isBefore(toExclusive)) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, "dateFrom 不能晚于 dateTo");

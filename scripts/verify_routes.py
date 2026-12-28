@@ -25,7 +25,8 @@ def source_routes():
 def main():
     md = CONTRACT.read_text(encoding='utf-8')
     md += (ROOT / 'docs' / '08_翼小递客服.md').read_text(encoding='utf-8')
-    spec = re.findall(r'^\| ([A-J]-\d+) \| (GET|PUT|POST|DELETE|PATCH) `([^`]+)`', md, re.M)
+    md += (ROOT / 'docs' / '09_v1.1.0.md').read_text(encoding='utf-8')
+    spec = re.findall(r'^\| ([A-K]-\d+) \| (GET|PUT|POST|DELETE|PATCH) `([^`]+)`', md, re.M)
     expected = Counter((verb, path) for _, verb, path in spec)
     actual = Counter((verb, path) for verb, path, _ in source_routes())
     if not spec or len(set(i for i, _, _ in spec)) != len(spec) or len(expected) != len(spec):

@@ -626,7 +626,13 @@ class MerchantDishOrderIntegrationTest extends BaseApiTest {
 
         JsonNode merchantReviews = get("/merchant/reviews?page=1&size=10", m1);
         assertEquals(4, merchantReviews.get("total").asInt());
-        assertEquals(8, merchantReviews.get("items").get(0).get("orderId").asInt());
+        for (JsonNode entry : merchantReviews.get("items")) {
+            assertTrue(entry.get("orderId").isNull());
+            assertTrue(entry.get("orderNo").isNull());
+            assertTrue(entry.get("userId").isNull());
+            assertEquals("匿名顾客", entry.get("userNickname").asText());
+        }
+        assertTrue(get("/orders/8", m1).get("review").isNull());
         assertEquals(5, merchantReviews.get("items").get(0).get("rating").asInt());
         assertTrue(merchantReviews.get("items").get(0).get("tags").isArray());
 
@@ -683,7 +689,8 @@ class MerchantDishOrderIntegrationTest extends BaseApiTest {
         assertEquals(9, get("/admin/orders?dateFrom=" + today + "&dateTo=" + today, admin).get("total").asInt());
         assertEquals(2, get("/admin/orders?dateFrom=" + yesterday + "&dateTo=" + yesterday, admin).get("total").asInt());
         assertEquals(11, get("/admin/orders?dateFrom=" + yesterday + "&dateTo=" + today, admin).get("total").asInt());
-        assertEquals(0, get("/admin/orders?dateFrom=2099-01-01", admin).get("total").asInt());
+        assertEquals(10001, fail("GET", "/admin/orders?dateFrom=2099-01-01", 400, admin, null).code());
+        assertEquals(10001, fail("GET", "/admin/orders?dateTo=2099-01-01", 400, admin, null).code());
         assertEquals(10001, fail("GET", "/admin/orders?dateFrom=" + today + "&dateTo=" + yesterday, 400, admin, null).code());
         assertEquals(10001, fail("GET", "/admin/orders?dateFrom=2026/12/20", 400, admin, null).code());
 

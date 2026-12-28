@@ -615,7 +615,6 @@ onMounted(async () => {
                       <div v-if="review.tags && review.tags.length" class="rr-tags">
                         <span v-for="tag in review.tags" :key="tag" class="soft-pill is-teal">{{ tag }}</span>
                       </div>
-                      <span class="rr-order mono">订单 {{ review.orderNo }}</span>
                     </li>
                   </ul>
                   <p v-if="reviewsTotal > reviews.length" class="rr-more">仅展示最新 {{ reviews.length }} 条，共 {{ reviewsTotal }} 条评价。</p>

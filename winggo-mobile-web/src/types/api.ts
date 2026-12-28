@@ -395,6 +395,8 @@ export interface TrackingVO {
   currentPosition: Position | null
   progressPercent: number
   estimatedMinutesRemaining: number | null
+  standardSpeed?: number
+  automaticFlight?: boolean
   estimatedArrivalAt: string | null
   allowedEvents: string[]
   simulationNotice: string

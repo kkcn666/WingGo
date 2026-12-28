@@ -70,4 +70,5 @@ export function readLastAccount(): string {
 
 export function writeLastAccount(account: string): void {
   if (account) writeStorage(LAST_ACCOUNT_KEY, account)
+  else removeStorage(LAST_ACCOUNT_KEY)
 }

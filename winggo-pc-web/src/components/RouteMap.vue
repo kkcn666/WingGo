@@ -425,7 +425,7 @@ const receiverSubY = computed(() => (receiverPoint.value ? subLabelY(receiverPoi
       <!-- 坐标说明角标（SVG 内，保证随缩放） -->
       <g transform="translate(1040 990)" aria-hidden="true">
         <text text-anchor="middle" class="rm-svg-note">SIM</text>
-        <text y="14" text-anchor="middle" class="rm-svg-note">v1.0</text>
+        <text y="14" text-anchor="middle" class="rm-svg-note">v1.1</text>
       </g>
     </svg>
 

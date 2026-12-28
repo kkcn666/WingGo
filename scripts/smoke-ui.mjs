@@ -658,7 +658,11 @@ try {
     await pcAdmin.locator('.app-sidebar a[href="/admin/fleet"]').click();
     await pcAdmin.waitForURL(/\/admin\/fleet/, { timeout: 10000 });
     await pcAdmin.locator('.fleet-tab').first().waitFor();
-    await waitText(pcAdmin, '机巢总数', 10000);
+    // Wait for the API result, not just the headings rendered before it.
+    await pcAdmin.waitForFunction(() => {
+      const summary = document.querySelector('main')?.innerText.replace(/\s+/g, ' ') || ''
+      return summary.includes('机巢总数 3') && summary.includes('无人机总数 7')
+    }, null, { timeout: 10000 });
     const t = (await pcAdmin.locator('main').innerText()).replace(/\s+/g, ' ');
     assert(t.includes('机巢总数 3') && t.includes('无人机总数 7'), `机队汇总异常：${t.slice(0, 200)}`);
     await layout(pcAdmin, 'pc-fleet-1440');

@@ -216,7 +216,7 @@ function goHome(): void {
           <div class="review-order__titles">
             <p class="eyebrow">YOUR ORDER</p>
             <h2 class="ellipsis">{{ order.merchantName }}</h2>
-            <p class="num">{{ order.orderNo }} · {{ formatShortDateTime(order.createdAt) }} 下单</p>
+            <p class="num">{{ formatShortDateTime(order.createdAt) }} 下单</p>
           </div>
         </div>
         <div class="review-order__items">

@@ -7,6 +7,7 @@
  * - 图片从本地 /images/dish-01..14.svg 选取或填自定义地址，加载失败由 SmartImage 兜底
  */
 import { computed, onMounted, reactive, ref } from 'vue'
+import { request } from '@/api/http'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   CircleCheck,
@@ -420,7 +421,35 @@ function validateDishForm(): string {
   return ''
 }
 
+const uploading = ref(false)
+async function uploadPhoto(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value) return
+  if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('请选择 5 MB 以内的 JPG 或 PNG 实拍图')
+    return
+  }
+  const data = new FormData()
+  data.append('file', file)
+  uploading.value = true
+  const editingId = dishDialog.form.id
+  try {
+    const result = await request.post<{ imageUrl: string }>('/merchant/dish-images', data)
+    if (dishDialog.form.id === editingId) {
+      dishDialog.form.imageUrl = result.imageUrl
+      ElMessage.success('上传成功，保存菜品后提交审核')
+    }
+  } catch (error) {
+    ElMessage.error(getErrorMessage(error, '图片上传失败'))
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function submitDish(): Promise<void> {
+  if (uploading.value) return
   if (dishDialog.submitting) return
   const message = validateDishForm()
   if (message) {
@@ -767,6 +796,10 @@ onMounted(() => {
             <el-form-item label="菜品描述（选填，≤255 字）" class="span-2">
               <el-input v-model="dishDialog.form.description" type="textarea" :rows="2" maxlength="255" show-word-limit placeholder="如：鸡胸 · 糙米 · 时蔬，现做轻食碗。" :disabled="dishDialog.submitting" />
             </el-form-item>
+            <el-form-item label="上传实拍图" class="span-2">
+              <input type="file" aria-label="上传菜品实拍图" accept="image/jpeg,image/png" :disabled="uploading || dishDialog.submitting" @change="uploadPhoto" />
+              <small>{{ uploading ? '正在上传…' : '支持 JPG、PNG，最大 5 MB。保存后按原流程审核。' }}</small>
+            </el-form-item>
             <el-form-item label="菜品图片" class="span-2">
               <div class="img-picker">
                 <div class="img-preview">
@@ -807,7 +840,7 @@ onMounted(() => {
       </div>
       <template #footer>
         <el-button :disabled="dishDialog.submitting" @click="dishDialog.visible = false">取消</el-button>
-        <el-button type="primary" :loading="dishDialog.submitting" :disabled="dishDialog.submitting || !hasCategories" @click="submitDish">
+        <el-button type="primary" :loading="dishDialog.submitting" :disabled="uploading || dishDialog.submitting || !hasCategories" @click="submitDish">
           {{ dishDialog.submitting ? '正在提交…' : dishDialog.mode === 'create' ? '提交审核' : '保存并重新提交审核' }}
         </el-button>
       </template>

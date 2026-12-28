@@ -57,6 +57,8 @@ public class TrackingVO {
 
     /** 预计剩余分钟（模拟；终态/无任务为 null）。 */
     private Integer estimatedMinutesRemaining;
+    private int standardSpeed;
+    private boolean automaticFlight;
 
     /** 预计到达时间（模拟；仅活跃任务阶段有值）。 */
     private LocalDateTime estimatedArrivalAt;

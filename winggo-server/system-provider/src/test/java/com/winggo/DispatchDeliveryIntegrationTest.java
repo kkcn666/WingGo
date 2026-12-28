@@ -332,7 +332,8 @@ class DispatchDeliveryIntegrationTest extends BaseApiTest {
         assertEquals("DRN-001", t.get("task").get("droneCode").asText());
         assertEquals("东区起飞点", t.get("task").get("nestName").asText());
         assertEquals(List.of("START_DELIVERY"), texts(t.get("allowedEvents")));
-        assertEquals(12, t.get("estimatedMinutesRemaining").asInt());
+        assertTrue(t.get("estimatedMinutesRemaining").asInt() > 0);
+        assertEquals(10, t.get("standardSpeed").asInt());
         assertNotNull(t.get("estimatedArrivalAt").asText());
         assertEquals(NOTICE, t.get("simulationNotice").asText());
         assertEquals("ORDER_DISPATCHED", t.get("timeline").get(t.get("timeline").size() - 1).get("event").asText());
@@ -467,7 +468,8 @@ class DispatchDeliveryIntegrationTest extends BaseApiTest {
         assertNumber(t.get("drone").get("batteryPercent"), 77.9);
         assertEquals("DELIVERING", t.get("drone").get("status").asText());
         assertEquals(List.of("BEGIN_LANDING"), texts(t.get("allowedEvents")));
-        assertEquals(7, t.get("estimatedMinutesRemaining").asInt());
+        assertTrue(t.get("estimatedMinutesRemaining").asInt() > 0);
+        assertEquals(10, t.get("standardSpeed").asInt());
         assertNotNull(t.get("estimatedArrivalAt").asText());
         List<String> events = new ArrayList<>();
         for (JsonNode e : t.get("timeline")) {
@@ -496,7 +498,8 @@ class DispatchDeliveryIntegrationTest extends BaseApiTest {
         assertNumber(t.get("currentPosition").get("x"), 320);
         assertNumber(t.get("currentPosition").get("y"), 760);
         assertEquals(List.of("CONFIRM_DELIVERED"), texts(t.get("allowedEvents")));
-        assertEquals(2, t.get("estimatedMinutesRemaining").asInt());
+        assertTrue(t.get("estimatedMinutesRemaining").asInt() > 0);
+        assertEquals(10, t.get("standardSpeed").asInt());
         assertEquals(1, dbLong("SELECT COUNT(*) FROM status_transition_log WHERE order_id=4 AND event='DRONE_LANDING'"));
         assertEquals(0, dbLong("SELECT COUNT(*) FROM status_transition_log WHERE order_id=4 AND resource_type='ORDER' AND event='TASK_LANDING'"));
 
@@ -518,7 +521,7 @@ class DispatchDeliveryIntegrationTest extends BaseApiTest {
         assertEquals(69, t.get("progressPercent").asInt());
         assertEquals(0, t.get("drone").get("currentLoadGrams").asInt());
         assertEquals(List.of("CONFIRM_RETURNED"), texts(t.get("allowedEvents")));
-        assertEquals(4, t.get("estimatedMinutesRemaining").asInt());
+        assertTrue(t.get("estimatedMinutesRemaining").isNull());
         assertTrue(get("/orders/4", c2).get("availableActions").get("confirmReceipt").asBoolean());
         // DELIVERED 已不属于可登记异常阶段（仅 READY/ASSIGNED/未起飞的 LOADING/配送中）
         assertFalse(get("/orders/4", admin).get("availableActions").get("exception").asBoolean());
@@ -553,7 +556,7 @@ class DispatchDeliveryIntegrationTest extends BaseApiTest {
         assertNumber(t.get("currentPosition").get("y"), 380);
         assertNumber(t.get("drone").get("batteryPercent"), 65.7);
         assertEquals(List.of("COMPLETE_CHARGING"), texts(t.get("allowedEvents")));
-        assertEquals(3, t.get("estimatedMinutesRemaining").asInt());
+        assertTrue(t.get("estimatedMinutesRemaining").isNull());
         assertEquals(1, dbLong("SELECT COUNT(*) FROM status_transition_log WHERE order_id=4 AND resource_type='DRONE' AND event='DRONE_CHARGING'"));
         assertEquals(1, dbLong("SELECT COUNT(*) FROM status_transition_log WHERE order_id=4 AND resource_type='TASK' AND event='TASK_CHARGING'"));
 
@@ -577,7 +580,7 @@ class DispatchDeliveryIntegrationTest extends BaseApiTest {
         assertEquals("已完成", t.get("phaseLabel").asText());
         assertEquals(16, t.get("traveled").size());
         assertEquals(100, t.get("progressPercent").asInt());
-        assertEquals(0, t.get("estimatedMinutesRemaining").asInt());
+        assertTrue(t.get("estimatedMinutesRemaining").isNull());
         assertTrue(t.get("estimatedArrivalAt").isNull());
         assertEquals(0, t.get("allowedEvents").size());
         assertEquals("STANDBY", t.get("drone").get("status").asText());

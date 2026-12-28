@@ -54,9 +54,11 @@ class CandidateCalculatorUnitTest {
 
     @Test
     void acceptsExactBatteryAndPayloadLimits() {
-        CandidateVO c = calculate("ENABLED", 900, drone(1, "16.5")).get(0);
-        // 2 + 2.5 + 1.5 outbound, 2.5 return, 8 safety margin.
-        assertThat(c.getRequiredEnergy()).isEqualByComparingTo("16.5");
+        // Short flight needs 16.5%, but idle drones below 30% must recharge first.
+        assertThat(calculate("ENABLED", 900, drone(1, "16.5")).get(0).getEligible()).isFalse();
+        assertThat(calculate("ENABLED", 900, drone(1, "29.99")).get(0).getEligible()).isFalse();
+        CandidateVO c = calculate("ENABLED", 900, drone(1, "30")).get(0);
+        assertThat(c.getRequiredEnergy()).isEqualByComparingTo("30");
         assertThat(c.getEligible()).isTrue();
         assertThat(c.getRank()).isEqualTo(1);
     }

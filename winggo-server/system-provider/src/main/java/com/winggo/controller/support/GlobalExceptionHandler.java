@@ -200,6 +200,11 @@ public class GlobalExceptionHandler {
      * @param e 异常
      * @return 统一失败响应
      */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Result<Object>> tooLarge() {
+        return fail(ErrorCode.VALIDATION_FAILED, "图片不能超过 5 MB");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Result<Object>> handleUnexpected(Exception e) {
         log.error("未处理的服务端异常", e);

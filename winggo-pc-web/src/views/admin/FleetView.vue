@@ -5,7 +5,7 @@
  * - 无人机：分页筛选（状态 / 机巢 / 关键字）、新增 / 编辑档案、删除；运行状态 / 电量 / 载重 / 当前任务只读
  * - 引用冲突、编号重复等错误直接展示后端返回的 message；操作全部二次确认并防重复提交
  */
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -571,11 +571,18 @@ function openPrimaryCreate(): void {
   else openDroneCreate()
 }
 
+let fleetTimer: number | undefined
 onMounted(() => {
   void loadFleetCounts()
   void loadNestList()
   void loadDroneList()
+  fleetTimer = window.setInterval(() => {
+    if (document.hidden || droneDialog.visible || nestDialog.visible) return
+    void loadFleetCounts()
+    void loadDroneList(true)
+  }, 5000)
 })
+onUnmounted(() => window.clearInterval(fleetTimer))
 </script>
 
 <template>

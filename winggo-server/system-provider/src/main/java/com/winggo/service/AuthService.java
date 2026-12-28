@@ -50,11 +50,16 @@ public class AuthService {
         String nickname = request.getNickname() == null || request.getNickname().isBlank()
                 ? username : request.getNickname().trim();
 
+        // Both columns are accepted by login. Check the phone first even if both fields conflict.
+        if (sysUserMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getPhone, phone).or().eq(SysUser::getUsername, phone)) > 0) {
+            throw new BusinessException(ErrorCode.PHONE_EXISTS);
+        }
+        if (username.matches("1[3-9][0-9]{9}")) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "用户名不能使用手机号格式，请使用字母开头的用户名");
+        }
         if (sysUserMapper.selectCount(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username)) > 0) {
             throw new BusinessException(ErrorCode.USERNAME_EXISTS);
-        }
-        if (sysUserMapper.selectCount(new LambdaQueryWrapper<SysUser>().eq(SysUser::getPhone, phone)) > 0) {
-            throw new BusinessException(ErrorCode.PHONE_EXISTS);
         }
 
         SysUser user = new SysUser();

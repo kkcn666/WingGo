@@ -10,6 +10,7 @@ export function resolveImageUrl(url?: string | null): string {
   if (!trimmed) return ''
   if (/^(https?:)?\/\//i.test(trimmed) || /^(data|blob):/i.test(trimmed)) return trimmed
 
+  if (trimmed.startsWith('/api/v1/dish-images/')) return trimmed
   const base = import.meta.env.BASE_URL || '/'
   const normalizedBase = base.endsWith('/') ? base.slice(0, -1) : base
   if (trimmed.startsWith('/')) return `${normalizedBase}${trimmed}`

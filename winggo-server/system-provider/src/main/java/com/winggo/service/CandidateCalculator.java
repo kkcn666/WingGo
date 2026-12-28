@@ -105,7 +105,7 @@ public class CandidateCalculator {
             BigDecimal outEnergy = EnergyMath.outboundEnergy(cfg.getTakeoffEnergyPercent(),
                     cfg.getEnergyPer100Units(), cfg.getLandingEnergyPercent(), rawOutbound);
             BigDecimal retEnergy = EnergyMath.returnEnergy(cfg.getEnergyPer100Units(), rawDN);
-            BigDecimal required = EnergyMath.requiredEnergy(outEnergy, retEnergy, cfg.getSafetyMarginPercent());
+            BigDecimal required = EnergyMath.requiredEnergy(outEnergy, retEnergy, cfg.getSafetyMarginPercent()).max(FlightPlan.LOW_BATTERY);
             c.setEstimatedOutboundEnergy(outEnergy);
             c.setEstimatedReturnEnergy(retEnergy);
             c.setRequiredEnergy(required);

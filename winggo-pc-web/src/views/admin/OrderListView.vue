@@ -145,6 +145,12 @@ function handleTraceFromDetail(orderId: number): void {
 onMounted(() => {
   void loadList()
 })
+// Calendar cells represent local dates. Compare them to Shanghai's business date.
+function afterToday(day: Date): boolean {
+  const now = new Date(Date.now() + 8 * 3600000)
+  return Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) >
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+}
 </script>
 
 <template>
@@ -179,6 +185,7 @@ onMounted(() => {
           <el-date-picker
             v-model="filters.dateRange"
             type="daterange"
+            :disabled-date="afterToday"
             value-format="YYYY-MM-DD"
             format="YYYY-MM-DD"
             range-separator="至"

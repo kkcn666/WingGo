@@ -410,7 +410,7 @@ onMounted(() => {
               <p class="track-hero__desc">{{ heroCopy.subtitle }}</p>
               <p v-if="etaCopy" class="track-hero__eta">
                 <van-icon name="clock-o" />
-                <span>{{ etaCopy }}</span>
+                <span>{{ etaCopy }}<template v-if="tracking?.standardSpeed"> · 模拟速度 {{ tracking.standardSpeed }} 坐标单位/秒</template></span>
                 <small>模拟</small>
               </p>
             </div>

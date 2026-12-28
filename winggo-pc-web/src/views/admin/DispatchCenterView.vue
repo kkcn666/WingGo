@@ -263,6 +263,8 @@ const waitInfo = computed(() => {
 const etaText = computed(() => {
   const item = tracking.value
   if (!item) return '—'
+  if (item.phase === 'CHARGING' || item.drone?.status === 'CHARGING') return '已送达 · 无人机充电中'
+  if (item.phase === 'RETURNING') return '已送达 · 无人机返航中'
   if (TERMINAL_STATUSES.includes(item.orderStatus)) return '配送已结束'
   if (item.estimatedMinutesRemaining === null || item.estimatedMinutesRemaining === undefined) return '暂无预计到达时间'
   return `预计 ${formatMinutes(item.estimatedMinutesRemaining)}后到达 · ${formatDateTime(item.estimatedArrivalAt, 'clock')}`
@@ -1231,6 +1233,7 @@ const showMapDetails = ref(false)
                   </div>
                   <div class="stp-eta">
                     <span>{{ etaText }}</span>
+                    <small v-if="tracking?.standardSpeed">{{ tracking.automaticFlight ? '自动模拟' : '手动演示' }} · 标准速度 {{ tracking.standardSpeed }} 坐标单位/秒</small>
                     <small>阶段估算 · 教学模拟</small>
                   </div>
                 </div>

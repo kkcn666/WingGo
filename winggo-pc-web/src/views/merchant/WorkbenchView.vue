@@ -146,7 +146,9 @@ function waitInfo(order: OrderSummaryVO): { text: string; urgent: boolean } | nu
   if (order.status === 'ACCEPTED') {
     const minutes = minutesSince(order.acceptedAt, stamp)
     if (minutes === null) return null
-    return { text: minutes < 1 ? '刚刚接单' : `备餐 ${formatWaitMinutes(minutes)}`, urgent: minutes >= 15 }
+    const target = 15
+    if (minutes >= target) return { text: '备餐已超时，请核对订单', urgent: true }
+    return { text: '建议出餐剩余 ' + (target - minutes) + ' 分钟', urgent: target - minutes <= 3 }
   }
   return null
 }

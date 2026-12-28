@@ -88,6 +88,7 @@ const http = axios.create({
 })
 
 http.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) config.headers.delete('Content-Type')
   const token = readToken()
   if (token) {
     config.headers.set('Authorization', `Bearer ${token}`)

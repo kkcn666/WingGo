@@ -114,6 +114,11 @@ let bootstrapped = false
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  // An entry from the other portal must never resume a previous visitor's account.
+  if (to.path === '/login' && to.query.switch === '1') {
+    auth.reset()
+    return { path: '/login', replace: true }
+  }
 
   // 1) 首次进入：有 token 时校验并刷新用户信息（角色 / 商家状态可能已在工作台变化）
   if (auth.token && !bootstrapped) {

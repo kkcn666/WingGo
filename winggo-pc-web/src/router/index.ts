@@ -10,6 +10,7 @@ import { ElMessage } from 'element-plus'
 import type { Role } from '@/api/types'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
+import { writeLastAccount } from '@/utils/session'
 import { isApprovedMerchant, roleHome } from '@/utils/access'
 
 declare module 'vue-router' {
@@ -125,6 +126,12 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  // An entry from the other portal must never resume a previous visitor's account.
+  if (to.path === '/login' && to.query.switch === '1') {
+    auth.clear()
+    writeLastAccount('')
+    return { path: '/login', replace: true }
+  }
 
   // 公开页：已登录的非消费者访问登录页时回到自己的工作台
   if (to.meta.public) {

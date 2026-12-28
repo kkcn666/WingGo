@@ -200,7 +200,7 @@ function openAssistant() { window.dispatchEvent(new Event('winggo-help')) }
       </button>
 
       <footer class="profile-foot">
-        <p class="profile-foot__brand">翼递WingGo · 点餐平台 v1.0.0</p>
+        <p class="profile-foot__brand">翼递WingGo · 点餐平台 v1.1.0</p>
         <p>消费者 H5 · 校园低空外卖教学演示原型</p>
       </footer>
     </main>

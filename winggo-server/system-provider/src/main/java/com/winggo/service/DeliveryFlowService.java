@@ -357,7 +357,15 @@ public class DeliveryFlowService {
      * @return 派单结果
      */
     public DispatchResultVO autoDispatch(Long orderId) {
-        UserPrincipal admin = requireAdmin();
+        return dispatch(orderId, requireAdmin());
+    }
+
+    // Package-private entry points are only used by the teaching simulator.
+    void dispatchFromTimer(Long orderId) {
+        dispatch(orderId, null);
+    }
+
+    private DispatchResultVO dispatch(Long orderId, UserPrincipal admin) {
         OrderEntity order = requireOrder(orderId);
         DispatchResultVO fast = tryIdempotentResult(order);
         if (fast != null) {
@@ -456,6 +464,9 @@ public class DeliveryFlowService {
         if (!OrderStatus.READY.name().equals(order.getStatus())) {
             throw new BusinessException(ErrorCode.DISPATCH_ORDER_NOT_READY);
         }
+        if (FlightPlan.expired(order.getReadyAt(), TimeUtil.now())) {
+            throw new BusinessException(ErrorCode.DISPATCH_ORDER_NOT_READY, "餐品出餐时间已过期，请先处理订单异常");
+        }
         long activeCount = taskMapper.selectCount(new LambdaQueryWrapper<DeliveryTask>()
                 .eq(DeliveryTask::getOrderId, orderId).in(DeliveryTask::getStatus, TaskStatus.ACTIVE_STATUSES));
         if (activeCount > 0) {
@@ -492,7 +503,7 @@ public class DeliveryFlowService {
             throw new BusinessException(ErrorCode.CANDIDATE_DRONE_NOT_FOUND);
         }
         LocalDateTime now = TimeUtil.now();
-        Long adminId = admin.getUserId();
+        Long adminId = admin == null ? null : admin.getUserId();
 
         // 1) 条件更新订单 READY → ASSIGNED
         int orderRows = orderMapper.update(null, new LambdaUpdateWrapper<OrderEntity>()
@@ -551,11 +562,11 @@ public class DeliveryFlowService {
         // 5) 三线状态日志
         String remark = (manual ? "人工派单：" : "自动派单：") + drone.getCode();
         insertLog("ORDER", orderId, orderId, OrderStatus.READY.name(), OrderStatus.ASSIGNED.name(),
-                "ORDER_DISPATCHED", adminId, "ADMIN", remark, now);
+                "ORDER_DISPATCHED", adminId, adminId == null ? "SYSTEM" : "ADMIN", remark, now);
         insertLog("TASK", task.getId(), orderId, null, TaskStatus.LOADING.name(),
-                "TASK_CREATED", adminId, "ADMIN", "创建配送任务 " + task.getTaskNo(), now);
+                "TASK_CREATED", adminId, adminId == null ? "SYSTEM" : "ADMIN", "创建配送任务 " + task.getTaskNo(), now);
         insertLog("DRONE", drone.getId(), orderId, DroneStatus.STANDBY.name(), DroneStatus.LOADING.name(),
-                "DRONE_LOADING", adminId, "ADMIN", remark, now);
+                "DRONE_LOADING", adminId, adminId == null ? "SYSTEM" : "ADMIN", remark, now);
 
         // 6) 缓存失效（事务提交后）
         cacheService.evictOrderAndDrone(orderId, drone.getId());
@@ -588,7 +599,15 @@ public class DeliveryFlowService {
      */
     @Transactional
     public void advance(Long orderId, String event, String remark) {
-        UserPrincipal admin = requireAdmin();
+        advance(orderId, event, remark, requireAdmin(), null);
+    }
+
+    @Transactional
+    void advanceFromTimer(Long orderId, Long taskId, String event) {
+        advance(orderId, event, null, null, taskId);
+    }
+
+    private void advance(Long orderId, String event, String remark, UserPrincipal admin, Long expectedTask) {
         String ev = event == null ? "" : event.trim();
         if (!VALID_EVENTS.contains(ev)) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED,
@@ -600,7 +619,7 @@ public class DeliveryFlowService {
         }
         OrderEntity order = requireOrder(orderId);
         DeliveryTask task = activeTask(orderId);
-        if (task == null) {
+        if (task == null || (expectedTask != null && !expectedTask.equals(task.getId()))) {
             throw new BusinessException(ErrorCode.ORDER_NO_ACTIVE_TASK);
         }
         Drone drone = droneMapper.selectById(task.getDroneId());
@@ -612,7 +631,7 @@ public class DeliveryFlowService {
             throw new BusinessException(ErrorCode.NEST_NOT_FOUND);
         }
         LocalDateTime now = TimeUtil.now();
-        Long adminId = admin.getUserId();
+        Long adminId = admin == null ? null : admin.getUserId();
         WinggoProperties.Dispatch cfg = properties.getDispatch();
         String taskStatus = task.getStatus();
         String orderStatus = order.getStatus();
@@ -652,11 +671,11 @@ public class DeliveryFlowService {
                         6, 9, now, nest.getName(), order.getPickupName());
                 String text = rem == null || rem.isEmpty() ? "装餐完成，无人机起飞" : rem;
                 insertLog("ORDER", orderId, orderId, OrderStatus.ASSIGNED.name(), OrderStatus.DELIVERING.name(),
-                        "DELIVERY_STARTED", adminId, "ADMIN", text, now);
+                        "DELIVERY_STARTED", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("TASK", task.getId(), orderId, TaskStatus.LOADING.name(), TaskStatus.DELIVERING.name(),
-                        "TASK_DELIVERING", adminId, "ADMIN", text, now);
+                        "TASK_DELIVERING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("DRONE", drone.getId(), orderId, DroneStatus.LOADING.name(), DroneStatus.DELIVERING.name(),
-                        "DRONE_DELIVERING", adminId, "ADMIN", text, now);
+                        "DRONE_DELIVERING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
             }
             case "BEGIN_LANDING" -> {
                 if (!TaskStatus.DELIVERING.name().equals(taskStatus) || !OrderStatus.DELIVERING.name().equals(orderStatus)
@@ -683,9 +702,9 @@ public class DeliveryFlowService {
                         10, 11, now, nest.getName(), order.getPickupName());
                 String text = rem == null || rem.isEmpty() ? "开始降落" : rem;
                 insertLog("TASK", task.getId(), orderId, TaskStatus.DELIVERING.name(), TaskStatus.LANDING.name(),
-                        "TASK_LANDING", adminId, "ADMIN", text, now);
+                        "TASK_LANDING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("DRONE", drone.getId(), orderId, DroneStatus.DELIVERING.name(), DroneStatus.LANDING.name(),
-                        "DRONE_LANDING", adminId, "ADMIN", text, now);
+                        "DRONE_LANDING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
             }
             case "CONFIRM_DELIVERED" -> {
                 if (!TaskStatus.LANDING.name().equals(taskStatus) || !OrderStatus.DELIVERING.name().equals(orderStatus)
@@ -714,11 +733,11 @@ public class DeliveryFlowService {
                 }
                 String text = rem == null || rem.isEmpty() ? "无人机降落并确认送达" : rem;
                 insertLog("ORDER", orderId, orderId, OrderStatus.DELIVERING.name(), OrderStatus.DELIVERED.name(),
-                        "ORDER_DELIVERED", adminId, "ADMIN", text, now);
+                        "ORDER_DELIVERED", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("TASK", task.getId(), orderId, TaskStatus.LANDING.name(), TaskStatus.RETURNING.name(),
-                        "TASK_RETURNING", adminId, "ADMIN", text, now);
+                        "TASK_RETURNING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("DRONE", drone.getId(), orderId, DroneStatus.LANDING.name(), DroneStatus.RETURNING.name(),
-                        "DRONE_RETURNING", adminId, "ADMIN", text, now);
+                        "DRONE_RETURNING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
             }
             case "CONFIRM_RETURNED" -> {
                 boolean orderOk = OrderStatus.DELIVERED.name().equals(orderStatus) || OrderStatus.COMPLETED.name().equals(orderStatus);
@@ -746,9 +765,9 @@ public class DeliveryFlowService {
                         12, 16, now, nest.getName(), order.getPickupName());
                 String text = rem == null || rem.isEmpty() ? "返航到达，开始充电" : rem;
                 insertLog("TASK", task.getId(), orderId, TaskStatus.RETURNING.name(), TaskStatus.CHARGING.name(),
-                        "TASK_CHARGING", adminId, "ADMIN", text, now);
+                        "TASK_CHARGING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("DRONE", drone.getId(), orderId, DroneStatus.RETURNING.name(), DroneStatus.CHARGING.name(),
-                        "DRONE_CHARGING", adminId, "ADMIN", text, now);
+                        "DRONE_CHARGING", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
             }
             case "COMPLETE_CHARGING" -> {
                 boolean orderOk = OrderStatus.DELIVERED.name().equals(orderStatus) || OrderStatus.COMPLETED.name().equals(orderStatus);
@@ -774,9 +793,9 @@ public class DeliveryFlowService {
                 }
                 String text = rem == null || rem.isEmpty() ? "充电完成，无人机恢复待命" : rem;
                 insertLog("TASK", task.getId(), orderId, TaskStatus.CHARGING.name(), TaskStatus.COMPLETED.name(),
-                        "TASK_COMPLETED", adminId, "ADMIN", text, now);
+                        "TASK_COMPLETED", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
                 insertLog("DRONE", drone.getId(), orderId, DroneStatus.CHARGING.name(), DroneStatus.STANDBY.name(),
-                        "DRONE_STANDBY", adminId, "ADMIN", text, now);
+                        "DRONE_STANDBY", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
             }
             default -> throw new BusinessException(ErrorCode.VALIDATION_FAILED, "不支持的事件：" + ev);
         }
@@ -796,7 +815,15 @@ public class DeliveryFlowService {
      */
     @Transactional
     public void registerException(Long orderId, String reason) {
-        UserPrincipal admin = requireAdmin();
+        registerException(orderId, reason, requireAdmin());
+    }
+
+    @Transactional
+    void expireFromTimer(Long orderId) {
+        registerException(orderId, "出餐已跨日或等待派单超过30分钟，请核实餐品后处理", null);
+    }
+
+    private void registerException(Long orderId, String reason, UserPrincipal admin) {
         String text = reason == null ? "" : reason.trim();
         if (text.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, "异常原因不能为空");
@@ -806,9 +833,11 @@ public class DeliveryFlowService {
         }
         OrderEntity order = requireOrder(orderId);
         String orderStatus = order.getStatus();
-        Long adminId = admin.getUserId();
+        Long adminId = admin == null ? null : admin.getUserId();
         LocalDateTime now = TimeUtil.now();
 
+        if (admin == null && (!OrderStatus.READY.name().equals(orderStatus)
+                || !FlightPlan.expired(order.getReadyAt(), now))) return;
         boolean recoverable;
         String stage;
         DeliveryTask linkedTask;
@@ -893,7 +922,7 @@ public class DeliveryFlowService {
             record.setDroneId(null);
             exceptionMapper.insert(record);
             insertLog("ORDER", orderId, orderId, OrderStatus.READY.name(), OrderStatus.EXCEPTION.name(),
-                    "ORDER_EXCEPTION", adminId, "ADMIN", text, now);
+                    "ORDER_EXCEPTION", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
             cacheService.evictOrderAndDrone(orderId, null);
             return;
         }
@@ -934,11 +963,11 @@ public class DeliveryFlowService {
         exceptionMapper.insert(record);
 
         insertLog("ORDER", orderId, orderId, orderStatus, OrderStatus.EXCEPTION.name(),
-                "ORDER_EXCEPTION", adminId, "ADMIN", text, now);
+                "ORDER_EXCEPTION", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
         insertLog("TASK", linkedTask.getId(), orderId, linkedTask.getStatus(), TaskStatus.EXCEPTION.name(),
-                "TASK_EXCEPTION", adminId, "ADMIN", text, now);
+                "TASK_EXCEPTION", adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
         insertLog("DRONE", drone.getId(), orderId, droneOld, droneNew,
-                droneEvent, adminId, "ADMIN", text, now);
+                droneEvent, adminId, adminId == null ? "SYSTEM" : "ADMIN", text, now);
         cacheService.evictOrderAndDrone(orderId, drone.getId());
     }
 
@@ -997,6 +1026,7 @@ public class DeliveryFlowService {
             if (orderMapper.update(null, new LambdaUpdateWrapper<OrderEntity>()
                     .eq(OrderEntity::getId, orderId).eq(OrderEntity::getStatus, OrderStatus.EXCEPTION.name())
                     .set(OrderEntity::getStatus, OrderStatus.READY.name())
+                    .set(OrderEntity::getReadyAt, now)
                     .set(OrderEntity::getExceptionReason, null)
                     .set(OrderEntity::getExceptionRecoverable, 0)
                     .set(OrderEntity::getUpdatedAt, now)) != 1) {
