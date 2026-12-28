@@ -107,6 +107,7 @@ async function handleLogout(): Promise<void> {
 
 async function handleUserCommand(command: string | number | object): Promise<void> {
   if (command === 'customer') window.location.assign(customerEntry)
+  else if (command === 'assistant') window.dispatchEvent(new Event('winggo-help'))
   else if (command === 'logout') await handleLogout()
   else if (command === 'shop') await router.push('/merchant/shop')
   else if (command === 'overview') await router.push('/admin/overview')
@@ -249,6 +250,7 @@ onBeforeUnmount(() => {
               <el-dropdown-item v-if="auth.isMerchant" command="shop">
                 <el-icon><Shop /></el-icon>店铺信息
               </el-dropdown-item>
+              <el-dropdown-item command="assistant">翼小递 · AI 客服</el-dropdown-item>
               <el-dropdown-item command="customer"><el-icon><Shop /></el-icon>消费者点餐</el-dropdown-item>
               <el-dropdown-item divided command="logout" :disabled="loggingOut">
                 <el-icon><SwitchButton /></el-icon>退出登录

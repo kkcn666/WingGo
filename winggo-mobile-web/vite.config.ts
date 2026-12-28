@@ -26,11 +26,13 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     resolve: {
+      dedupe: ['vue', 'vue-router'],
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
     server: {
+      fs: { allow: [process.cwd(), fileURLToPath(new URL('../winggo-assistant', import.meta.url))] },
       host: '127.0.0.1',
       port: 5174,
       strictPort: true,

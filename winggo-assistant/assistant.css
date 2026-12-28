@@ -1,0 +1,74 @@
+.wg-ai { --sea:#007d76; --ink:#172f50; --soft:#546981; color:var(--ink); font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif; text-align:left }
+.wg-ai * { box-sizing:border-box }
+.wg-ai button { font:inherit; color:inherit; border:0; padding:0; background:transparent; cursor:pointer; line-height:1.5 }
+.wg-ai button:focus-visible { outline:3px solid #5382de; outline-offset:2px }
+.wg-ai button:disabled { cursor:default }
+.wg-ai .wg-bot { position:fixed; z-index:150; width:80px; height:80px; touch-action:none; user-select:none; cursor:grab; transition:top .15s,left .15s; -webkit-tap-highlight-color:transparent }
+.wg-bot img { width:100%; height:100%; display:block; object-fit:contain; filter:drop-shadow(0 5px 7px #0b255437); pointer-events:none }
+.wg-bot:not(.open):not(.moving) img { animation:float 3.8s ease-in-out infinite }
+.wg-ai .wg-bot.moving { cursor:grabbing; transition:none; transform:rotate(-6deg) }
+.wg-tip { position:absolute; top:24%; right:100%; display:none; white-space:nowrap; color:white; background:var(--ink); border-radius:14px 14px 3px 14px; font-size:13px; padding:7px 12px; pointer-events:none }
+.wg-tip.right { left:100%; right:auto }
+.wg-tip.hint,.wg-bot:focus-visible .wg-tip { display:block }
+.wg-chat { display:flex; flex-direction:column; position:fixed; z-index:155; background:#f5f8fc; border-radius:23px; overflow:hidden; box-shadow:0 16px 60px #14346832,0 0 0 1px #d9e4f1; overscroll-behavior:contain }
+.wg-chat header,.wg-row,.wg-compose,.wg-tools { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.wg-chat header { padding:14px 18px; background:white; border-bottom:1px solid #e2eaf4; user-select:none; cursor:grab; touch-action:none; font-size:14px }
+.wg-chat header img { width:44px; height:44px; object-fit:contain }
+.wg-name { flex:1; font-size:17px; line-height:1.4 }
+.wg-name b { display:block; white-space:nowrap }
+.wg-name small { color:#3458ae; background:#edf2ff; padding:2px 6px; border-radius:6px; font:600 11px/1.4 sans-serif; vertical-align:2px }
+.wg-name button { color:var(--sea); font-size:12px }
+.wg-name button:before { content:''; display:inline-block; background:currentColor; border-radius:50%; width:6px; height:6px; margin-right:5px; vertical-align:2px }
+.wg-chat header>button { min-width:34px; min-height:40px }
+.wg-chat .wg-x { font:24px/1 Arial }
+.wg-scroll { flex:1; overflow:auto; min-height:0; padding:18px 20px; overscroll-behavior:contain; overflow-wrap:anywhere }
+.wg-row { border-bottom:1px solid #dbe5f3; padding:12px 0; font-size:14px }
+.wg-row button { color:var(--sea); min-height:40px }
+.wg-row .wg-session { text-align:left; color:var(--ink); flex:1 }
+.wg-scroll p { color:var(--soft); font-size:14px; margin:4px 0 18px }
+.wg-welcome { text-align:center; padding-top:6px }
+.wg-welcome img { width:76px; height:76px; object-fit:contain; margin:0 auto 8px; display:block }
+.wg-welcome strong { display:block; font-size:21px }
+.wg-welcome button,.wg-chat .wg-card { display:block; width:100%; background:#fff; text-align:left; padding:11px 15px; margin-top:8px; border-radius:14px; box-shadow:0 1px 4px #14346808; border:1px solid #dee8f3 }
+.wg-welcome button span { float:right; color:var(--sea) }
+.wg-scroll article { margin:0 0 15px; display:flex; align-items:flex-start; flex-direction:column }
+.wg-text { max-width:96%; background:white; border-radius:4px 16px 16px; padding:11px 14px; white-space:pre-wrap; border:1px solid #e6edf5 }
+.wg-scroll .user { align-items:flex-end }
+.user .wg-text { background:#d9f5ee; border-radius:16px 4px 16px 16px; border:0; color:#094e49 }
+.wg-card span,.wg-card em { display:block; font-size:13px; color:var(--soft); margin-top:3px }
+.wg-card em { color:var(--sea); font-style:normal; font-weight:600 }
+.wg-tools { gap:12px; font-size:12px; color:var(--soft); margin-top:4px }
+.wg-tools button { min-height:30px }
+.wg-chat .wg-latest,.wg-chat .wg-order,.wg-chat .wg-notice { font-size:13px; padding:5px 10px; border-radius:12px; color:#2458a0; background:#ebf2ff; margin:0 auto 6px }
+.wg-chat footer { padding:10px 16px max(9px,env(safe-area-inset-bottom)); background:white; border-top:1px solid #e4ecf6 }
+.wg-compose { background:#f5f8fc; border:1px solid #d9e4f1; padding:8px; border-radius:16px }
+.wg-compose:focus-within { border-color:var(--sea) }
+.wg-compose textarea { min-width:0; flex:1; resize:none; font-family:inherit; font-size:16px; line-height:1.5; outline:none; color:var(--ink); background:transparent; border:0; padding:2px 5px }
+.wg-compose button { font-size:14px; color:white; background:var(--sea); height:44px; padding:0 14px; border-radius:12px }
+.wg-compose button:disabled { background:#dee6ef; color:#52647d }
+.wg-chat footer small { display:block; margin-top:6px; text-align:center; color:var(--soft); font-size:12px }
+.nod { animation:nod .5s ease }
+@keyframes float { 50% { transform:translateY(-4px) } }
+@keyframes nod { 50% { transform:rotate(7deg) translateY(3px) } }
+@media (hover:hover) {
+ .wg-bot:hover .wg-tip { display:block }
+ .wg-bot:hover img { scale:1.055 }
+ .wg-welcome button:hover,.wg-chat .wg-card:hover { border-color:#75c3b9; color:var(--sea) }
+ .wg-chat header button:hover,.wg-tools button:hover { color:var(--sea) }
+}
+@media (max-width:767px) {
+ .wg-ai .wg-bot { width:60px; height:60px }
+ .wg-chat { border-radius:0; height:100dvh }
+ .wg-chat header { gap:3px; padding:max(10px,env(safe-area-inset-top)) 8px 10px; cursor:auto; touch-action:auto }
+ .wg-chat header>button { min-width:44px; min-height:44px }
+ .wg-chat header img { width:36px; height:36px }
+ .wg-name { font-size:16px }
+ .wg-scroll { padding:18px 16px }
+ .wg-welcome { padding-top:6vh }
+ .wg-welcome button { margin-top:12px; padding:14px 16px }
+ .wg-tools button { min-height:40px }
+}
+@media (max-width:355px) { .wg-chat header img { display:none } }
+@media (prefers-reduced-motion:reduce) {
+ .wg-ai * { transition:none!important; animation:none!important }
+}

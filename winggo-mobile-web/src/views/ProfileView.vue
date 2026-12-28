@@ -83,6 +83,7 @@ async function onLogout(): Promise<void> {
 onMounted(() => {
   void refreshProfile()
 })
+function openAssistant() { window.dispatchEvent(new Event('winggo-help')) }
 </script>
 
 <template>
@@ -185,6 +186,7 @@ onMounted(() => {
       </section>
 
       <a :href="workspaceEntry" class="wg-btn wg-btn--block profile-logout">进入商家与管理员工作台 →</a>
+      <button type="button" class="wg-btn wg-btn--block profile-logout" @click="openAssistant">翼小递 · AI 客服</button>
       <!-- 退出 -->
       <button
         type="button"

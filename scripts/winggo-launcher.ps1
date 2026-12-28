@@ -1,5 +1,9 @@
-﻿param([ValidateSet('start','stop')] [string]$Action='start', [switch]$NoBrowser, [switch]$Lan)
+﻿param([ValidateSet('start','stop')] [string]$Action='start', [switch]$NoBrowser, [switch]$Lan, [switch]$EnableAI)
 $ErrorActionPreference='Stop'
+$initialKey=$env:DEEPSEEK_API_KEY
+$initialEnabled=$env:WINGGO_AI_ENABLED
+$backendKey=$initialKey
+$env:DEEPSEEK_API_KEY=$null
 $root=Split-Path $PSScriptRoot
 Set-Location -LiteralPath $root
 $data=Join-Path $env:LOCALAPPDATA 'WingGoDemo3307'
@@ -104,13 +108,25 @@ try {
     Wait-Component db {Test-LocalPort 3307}
     Test-DemoDatabase
     Write-Host '[2/4] 等待后端、数据库及缓存就绪...'
+    if($EnableAI -and (Test-LocalPort 8081)){throw '请先关闭已运行的 WingGo 后端，再开启 AI。'}
     if(!(Test-LocalPort 8081)){
+        if($EnableAI){
+            $env:WINGGO_AI_ENABLED='true'
+            if(!$backendKey){$backendKey=[Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY','User')}
+            if(!$backendKey){
+                $secret=Read-Host '请输入新建的 DeepSeek 密钥（输入隐藏，仅本次启动使用）' -AsSecureString
+                $backendKey=[Net.NetworkCredential]::new('',$secret).Password
+                $secret.Dispose()
+            }
+            if(!$backendKey){throw '未提供密钥。'}
+        }
+        $env:DEEPSEEK_API_KEY=$backendKey
         $env:WINGGO_DB_HOST='127.0.0.1';$env:WINGGO_DB_PORT='3307';$env:WINGGO_DB_NAME='winggo'
         $env:WINGGO_REDIS_HOST='127.0.0.1';$env:WINGGO_REDIS_PORT='6379'
         $env:WINGGO_DB_USER='winggo';$env:WINGGO_DB_PASSWORD=Get-DemoSecret app
         $env:WINGGO_JWT_SECRET=[guid]::NewGuid().ToString('N')+[guid]::NewGuid().ToString('N')
         try {Start-Component api 'java.exe' @('-jar',$jar,'--server.address=127.0.0.1','--server.port=8081') $root}
-        finally {$env:WINGGO_DB_PASSWORD=$null;$env:WINGGO_JWT_SECRET=$null}
+        finally {$env:DEEPSEEK_API_KEY=$null;$backendKey=$null;$env:WINGGO_DB_PASSWORD=$null;$env:WINGGO_JWT_SECRET=$null}
     }
     Wait-Component api {Test-WingGoHealth 'http://127.0.0.1:8081'} 90
     $listen='127.0.0.1'
@@ -141,6 +157,8 @@ try {
     Write-Host "操作失败：$($_.Exception.Message)" -ForegroundColor Red
     exit 1
 } finally {
+    $env:DEEPSEEK_API_KEY=$initialKey
+    $env:WINGGO_AI_ENABLED=$initialEnabled
     if($held){$lock.ReleaseMutex()}
     $lock.Dispose()
 }

@@ -17,7 +17,7 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"], "vue": ["node_modules/vue"], "vue-router": ["node_modules/vue-router"]
     },
     "types": ["element-plus/global"]
   },

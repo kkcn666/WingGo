@@ -12,11 +12,13 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [vue()],
     resolve: {
+      dedupe: ['vue', 'vue-router'],
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
     server: {
+      fs: { allow: [process.cwd(), fileURLToPath(new URL('../winggo-assistant', import.meta.url))] },
       host: '0.0.0.0',
       port: 5173,
       proxy: {

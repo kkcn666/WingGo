@@ -9,7 +9,7 @@ CONTRACT = ROOT / 'docs' / '03_概要设计说明书.md'
 
 
 def source_routes():
-    controllers = SERVER / 'system-provider/src/main/java/com/winggo/controller'
+    controllers = SERVER / 'system-provider/src/main/java/com/winggo'
     for file in sorted(controllers.rglob('*Controller.java')):
         source = file.read_text(encoding='utf-8')
         if file.name == 'ApiErrorController.java':
@@ -17,14 +17,15 @@ def source_routes():
         base = re.search(r'@RequestMapping\("/v1([^"]*)"\)', source)
         if not base:
             raise ValueError(f'Unsupported controller mapping: {file}')
-        pattern = r'^\s*@(Get|Put|Post|Delete|Patch)Mapping(?:\("([^"]*)"\))?\s*$'
+        pattern = r'^\s*@(Get|Put|Post|Delete|Patch)Mapping(?:\("([^"]*)"\))?\s*(?=$|public\b|@)'
         for verb, route in re.findall(pattern, source, re.M):
             yield verb.upper(), base[1] + route, file
 
 
 def main():
     md = CONTRACT.read_text(encoding='utf-8')
-    spec = re.findall(r'^\| ([A-I]-\d+) \| (GET|PUT|POST|DELETE|PATCH) `([^`]+)`', md, re.M)
+    md += (ROOT / 'docs' / '08_翼小递客服.md').read_text(encoding='utf-8')
+    spec = re.findall(r'^\| ([A-J]-\d+) \| (GET|PUT|POST|DELETE|PATCH) `([^`]+)`', md, re.M)
     expected = Counter((verb, path) for _, verb, path in spec)
     actual = Counter((verb, path) for verb, path, _ in source_routes())
     if not spec or len(set(i for i, _, _ in spec)) != len(spec) or len(expected) != len(spec):
