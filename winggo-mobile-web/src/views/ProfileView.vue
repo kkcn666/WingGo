@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workspaceEntry } from '@/workspace'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showConfirmDialog, showDialog, showFailToast, showSuccessToast } from 'vant'
@@ -26,7 +27,7 @@ const applyTileDesc = computed(() => {
     case 'PENDING':
       return '入驻申请审核中'
     case 'APPROVED':
-      return '已通过，可登录 PC 端'
+      return '已通过，可登录工作台'
     case 'REJECTED':
       return '被驳回，可修改重提'
     default:
@@ -39,15 +40,15 @@ async function refreshProfile(): Promise<void> {
   try {
     const me = await auth.fetchMe()
     if (me && me.role !== 'CUSTOMER') {
-      // 账号可能已在 PC 端审核升级为商家：清出移动端并提示前往 PC 登录
+      // 账号可能已在工作台审核升级为商家：清出点餐平台并提示前往工作台登录
       auth.reset()
-      void showDialog({
+      await showDialog({
         title: '账号角色已变更',
-        message: '你的入驻申请已通过，账号已升级为商家。\n请前往 PC 端登录商家工作台，继续经营你的店铺。',
+        message: '你的入驻申请已通过，账号已升级为商家。\n请前往商家工作台登录，继续经营你的店铺。',
         confirmButtonText: '前往登录页',
         confirmButtonColor: '#0E8C82',
       }).catch(() => undefined)
-      await router.replace({ path: '/login', query: { notice: 'role' } })
+      window.location.assign(workspaceEntry)
     }
   } catch {
     // 401 由全局拦截器处理并跳登录；网络错误时保留本地缓存的用户信息
@@ -183,6 +184,7 @@ onMounted(() => {
         </div>
       </section>
 
+      <a :href="workspaceEntry" class="wg-btn wg-btn--block profile-logout">进入商家与管理员工作台 →</a>
       <!-- 退出 -->
       <button
         type="button"
@@ -196,7 +198,7 @@ onMounted(() => {
       </button>
 
       <footer class="profile-foot">
-        <p class="profile-foot__brand">翼递WingGo · 移动端 v1.0.0</p>
+        <p class="profile-foot__brand">翼递WingGo · 点餐平台 v1.0.0</p>
         <p>消费者 H5 · 校园低空外卖教学演示原型</p>
       </footer>
     </main>

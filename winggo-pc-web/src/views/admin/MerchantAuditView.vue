@@ -344,7 +344,7 @@ onMounted(() => {
               v-else
               compact
               :title="isFiltered ? '没有找到匹配的商家申请' : '暂无商家入驻申请'"
-              :description="isFiltered ? '可以尝试调整状态或关键字，或重置筛选后重新查询。' : '消费者在移动端提交商家入驻申请后，会进入这里等待审核。'"
+              :description="isFiltered ? '可以尝试调整状态或关键字，或重置筛选后重新查询。' : '消费者在点餐平台提交商家入驻申请后，会进入这里等待审核。'"
             >
               <el-button v-if="isFiltered" size="small" @click="resetFilters">重置筛选</el-button>
             </EmptyState>
@@ -443,7 +443,7 @@ onMounted(() => {
                 <p class="ad-result-desc">
                   审核时间：{{ formatDateTime(current.auditedAt, 'minute') }} · 审核意见：{{ current.auditRemark || '（未填写）' }}
                 </p>
-                <p class="ad-result-note">已审核完成的申请为只读状态，不可重复审核；商家可在移动端更新资料后重新提交。</p>
+                <p class="ad-result-note">已审核完成的申请为只读状态，不可重复审核；商家可在点餐平台更新资料后重新提交。</p>
               </div>
             </div>
           </section>

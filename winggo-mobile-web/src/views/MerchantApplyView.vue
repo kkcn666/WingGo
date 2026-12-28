@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workspaceEntry } from '@/workspace'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant'
@@ -202,8 +203,8 @@ async function submitApplication(): Promise<void> {
 async function leaveToPc(): Promise<void> {
   try {
     await showConfirmDialog({
-      title: '前往 PC 端登录',
-      message: '将退出当前移动端登录。\n请使用你的商家账号登录 PC 端商家工作台。',
+      title: '前往工作台登录',
+      message: '将退出当前点餐平台登录。\n请使用你的商家账号登录商家工作台。',
       confirmButtonText: '退出并前往',
       cancelButtonText: '先留在本页',
       confirmButtonColor: '#0E8C82',
@@ -212,8 +213,8 @@ async function leaveToPc(): Promise<void> {
     return
   }
   await auth.logout()
-  showSuccessToast('已退出移动端登录')
-  await router.replace({ path: '/login', query: { notice: 'role' } })
+  showSuccessToast('已退出点餐平台登录')
+  window.location.assign(workspaceEntry)
 }
 
 function goProfile(): void {
@@ -229,7 +230,7 @@ onMounted(() => {
   <div class="apply-page page" :class="{ 'page--bar': formMode && !loading && !error }">
     <PageHeader title="商家入驻申请" eyebrow="MERCHANT ONBOARDING" back fallback="/profile">
       <template #subtitle>
-        <p class="page-head__sub">消费者可申请入驻；审核通过后角色升级为商家，请使用 PC 端工作台</p>
+        <p class="page-head__sub">消费者可申请入驻；审核通过后角色升级为商家，请使用工作台</p>
       </template>
     </PageHeader>
 
@@ -270,13 +271,13 @@ onMounted(() => {
           </h2>
           <p class="apply-status__desc">
             <template v-if="isApproved">
-              恭喜，「{{ application.shopName }}」已通过审核，你的账号角色已升级为商家。请前往 PC 端登录商家工作台。
+              恭喜，「{{ application.shopName }}」已通过审核，你的账号角色已升级为商家。请前往商家工作台登录。
             </template>
             <template v-else-if="isRejected">
               {{ application.auditRemark || '申请未通过审核，请根据审核意见修改资料后重新提交。' }}
             </template>
             <template v-else>
-              平台管理员审核通过后，你的账号将升级为商家，可登录 PC 端商家工作台。请耐心等待，或点击下方按钮刷新状态。
+              平台管理员审核通过后，你的账号将升级为商家，可登录商家工作台。请耐心等待，或点击下方按钮刷新状态。
             </template>
           </p>
           <span class="apply-status__badge">{{ application.statusLabel || (isApproved ? '已通过' : isRejected ? '已驳回' : '待审核') }}</span>
@@ -310,7 +311,7 @@ onMounted(() => {
         <div class="apply-actions">
           <template v-if="isApproved">
             <button type="button" class="wg-btn wg-btn--primary wg-btn--lg wg-btn--block" @click="leaveToPc">
-              <van-icon name="desktop-o" /> 退出并前往 PC 登录
+              <van-icon name="desktop-o" /> 退出并前往工作台登录
             </button>
             <button type="button" class="wg-btn wg-btn--ghost wg-btn--lg wg-btn--block" @click="goProfile">返回个人中心</button>
           </template>
@@ -335,7 +336,7 @@ onMounted(() => {
 
         <p class="apply-foot">
           <van-icon name="info-o" />
-          <span>审核由平台管理员在 PC 端完成；本页不提供审核操作。请确保资料真实、完整，店铺名称不可与已有商家重名。</span>
+          <span>审核由平台管理员在工作台完成；本页不提供审核操作。请确保资料真实、完整，店铺名称不可与已有商家重名。</span>
         </p>
       </div>
     </template>
@@ -345,7 +346,7 @@ onMounted(() => {
       <p class="notice-strip apply-intro">
         <van-icon name="info-o" />
         <span>
-          {{ isRejected ? '修改后将重新进入待审核状态（同一商家记录重置为 PENDING）。' : '提交申请不会立即改变你的消费者账号；审核通过后角色升级为商家，请使用 PC 端登录。' }}
+          {{ isRejected ? '修改后将重新进入待审核状态（同一商家记录重置为 PENDING）。' : '提交申请不会立即改变你的消费者账号；审核通过后角色升级为商家，请使用工作台登录。' }}
         </span>
       </p>
 

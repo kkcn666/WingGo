@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { customerEntry } from '@/utils/customerEntry'
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
@@ -119,7 +120,7 @@ async function handleSubmit(): Promise<void> {
     const user = authData.user
     writeLastAccount(form.account.trim())
 
-    // 消费者账号不允许进入 PC 工作台：清理会话并引导至移动端
+    // 消费者账号不允许进入 管理工作台：清理会话并引导至点餐平台
     if (user.role === 'CUSTOMER') {
       auth.clear()
       customerNotice.value = true
@@ -139,7 +140,7 @@ async function handleSubmit(): Promise<void> {
 }
 
 function goMobileEntry(): void {
-  window.open('/m/', '_blank', 'noopener')
+  window.location.assign(customerEntry)
 }
 </script>
 
@@ -286,7 +287,7 @@ function goMobileEntry(): void {
         <div class="lp-head">
           <p class="lp-kicker">WINGGO WORKSPACE</p>
           <h2 class="lp-title">登录翼递WingGo工作台</h2>
-          <p class="lp-sub">管理员和商家请使用账号或手机号登录。</p>
+          <p class="lp-sub">商家与管理员登录 · <a :href="customerEntry">切换至消费者点餐 →</a></p>
         </div>
 
         <div v-if="expiredNotice" class="login-alert is-info" role="status">
@@ -301,12 +302,12 @@ function goMobileEntry(): void {
           <div class="cn-head">
             <span class="cn-icon"><el-icon><Cellphone /></el-icon></span>
             <div>
-              <p class="cn-title">这是消费者账号，请前往移动端 H5</p>
-              <p class="cn-desc">PC 端仅面向平台管理员与商家。消费者请使用移动端访问 <code>/m/</code> 完成点餐、追踪与评价。</p>
+              <p class="cn-title">这是消费者账号，请进入点餐平台</p>
+              <p class="cn-desc">电脑和手机均可点餐、追踪配送与评价。</p>
             </div>
           </div>
           <div class="cn-actions">
-            <el-button type="primary" size="small" @click="goMobileEntry">前往移动端入口 /m/</el-button>
+            <el-button type="primary" size="small" @click="goMobileEntry">进入点餐平台</el-button>
             <el-button size="small" @click="clearFeedback">切换管理员 / 商家账号</el-button>
           </div>
         </div>
@@ -387,7 +388,7 @@ function goMobileEntry(): void {
 
         <div class="consumer-hint">
           <el-icon><Cellphone /></el-icon>
-          <span>消费者请使用移动端 H5 下单与追踪，入口路径 <code>/m/</code></span>
+          <span>电脑和手机均可使用工作台</span>
         </div>
 
         <p class="lp-foot">教学演示环境 · 飞行与支付均为模拟，不连接真实无人机。</p>
@@ -1102,4 +1103,5 @@ function goMobileEntry(): void {
     padding-left: 0;
   }
 }
+.lp-sub a { color: #08776e; font-weight: 600; }
 </style>

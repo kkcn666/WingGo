@@ -620,7 +620,7 @@ onMounted(async () => {
                   </ul>
                   <p v-if="reviewsTotal > reviews.length" class="rr-more">仅展示最新 {{ reviews.length }} 条，共 {{ reviewsTotal }} 条评价。</p>
                 </template>
-                <EmptyState v-else compact title="暂无顾客评价" description="顾客确认收货后可在移动端评价；新评价会展示在这里。" />
+                <EmptyState v-else compact title="暂无顾客评价" description="顾客确认收货后可在点餐平台评价；新评价会展示在这里。" />
               </div>
             </section>
           </template>

@@ -496,6 +496,10 @@ async function selectOrderById(id: number): Promise<void> {
   await loadSelected(false)
 }
 
+function jumpToSection(section: 'queue' | 'map' | 'control' | 'side'): void {
+  document.getElementById('dispatch-' + section)?.scrollIntoView({ block: 'start' })
+}
+
 function handleSelectOrder(order: OrderSummaryVO): void {
   void selectOrderById(order.id)
 }
@@ -925,9 +929,15 @@ const showMapDetails = ref(false)
       />
     </div>
 
+    <nav class="dispatch-jump" aria-label="调度分区">
+      <button type="button" @click="jumpToSection('queue')">订单队列</button>
+      <button type="button" @click="jumpToSection('map')">地图</button>
+      <button type="button" :disabled="!selectedDetail" @click="jumpToSection('side')">{{ isReady ? '选机派单' : '订单追踪' }}</button>
+      <button type="button" :disabled="!selectedDetail" @click="jumpToSection('control')">配送控制</button>
+    </nav>
     <section class="dispatch-grid">
       <!-- 左：调度队列 -->
-      <div class="area-queue">
+      <div id="dispatch-queue" class="area-queue">
         <DispatchQueue
           :pending="pendingOrders"
           :active="activeOrders"
@@ -945,7 +955,7 @@ const showMapDetails = ref(false)
 
       <!-- 中：模拟地图 + 配送控制 -->
       <div class="area-center">
-        <section class="map-card surface-card">
+        <section id="dispatch-map" class="map-card surface-card">
           <header class="map-head">
             <div class="mh-left">
               <span class="mh-icon" aria-hidden="true"><el-icon><MapLocation /></el-icon></span>
@@ -1018,7 +1028,7 @@ const showMapDetails = ref(false)
         </section>
 
         <!-- 配送控制 -->
-        <section v-if="selectedDetail" class="control-card surface-card">
+        <section v-if="selectedDetail" id="dispatch-control" class="control-card surface-card">
           <header class="ctrl-head">
             <div class="ctrl-heading">
               <span class="ctrl-icon" aria-hidden="true"><el-icon><Operation /></el-icon></span>
@@ -1135,7 +1145,7 @@ const showMapDetails = ref(false)
       </div>
 
       <!-- 右：智能选机 / 订单追踪 -->
-      <div class="area-side">
+      <div id="dispatch-side" class="area-side">
         <template v-if="selectedOrderId === null && !detailLoading">
           <section class="side-empty surface-card">
             <EmptyState
@@ -2650,5 +2660,34 @@ const showMapDetails = ref(false)
   .dstat-grid :deep(.sc-hint) {
     display: none;
   }
+}
+
+.dispatch-jump { display: none; }
+@media (max-width: 767px) {
+  .dispatch-jump {
+    display: grid;
+    grid-template-columns: 1fr .7fr 1fr 1fr;
+    position: sticky;
+    top: 60px;
+    z-index: 32;
+    background: #fff;
+    border: 1px solid #d8e6ed;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px #1332470c;
+  }
+  .dispatch-jump button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: #046b63;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .dispatch-jump button:disabled { color: #718393; }
+  .dispatch-jump button:active:not(:disabled) { background: #dcf7ef; }
+  .dispatch-grid [id^="dispatch-"] { scroll-margin-top: 118px; }
+  .dispatch-grid :deep(button) { scroll-margin-top: 118px; }
 }
 </style>

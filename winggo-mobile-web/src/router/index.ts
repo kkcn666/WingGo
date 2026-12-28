@@ -115,7 +115,7 @@ let bootstrapped = false
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  // 1) 首次进入：有 token 时校验并刷新用户信息（角色 / 商家状态可能已在 PC 端变化）
+  // 1) 首次进入：有 token 时校验并刷新用户信息（角色 / 商家状态可能已在工作台变化）
   if (auth.token && !bootstrapped) {
     try {
       await auth.fetchMe()
@@ -128,7 +128,7 @@ router.beforeEach(async (to) => {
     bootstrapped = true
   }
 
-  // 2) 移动端仅面向消费者：商家 / 管理员账号清出并提示前往 PC 端
+  // 2) 点餐平台校验消费者身份，其他角色转到登录页选择工作台
   if (auth.token && auth.user && auth.user.role !== 'CUSTOMER') {
     auth.reset()
     if (to.name !== 'login' || to.query.notice !== 'role') {

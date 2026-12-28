@@ -2,3 +2,24 @@
 @import './base.css';
 @import './vant.css';
 @import './auth.css';
+
+.auth-panel .workspace-link { color: #086960; font-weight: 600; }
+
+@media (min-width: 768px) {
+  :root { --wg-app-max: 1120px; }
+  #app .auth-page { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 32px; }
+  #app .auth-hero { align-self: stretch; border-radius: 24px; padding: 36px 24px; }
+  #app .auth-hero__copy { margin-top: 100px; }
+  #app .auth-hero__art { width: 60%; right: 5%; bottom: 7%; }
+  #app .hero__art { width: 200px; right: 8%; bottom: 4px; }
+  #app .auth-panel { margin: 0; padding: 32px; }
+  #app .dish-list, #app .orders-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; align-items: start; }
+  #app .cat-bar, #app .orders-tabs-wrap { top: 74px; }
+  #app .cart-fab { top: 10px; bottom: auto; z-index: 95; }
+  #app .page--tab { padding-bottom: 36px; }
+  #app .page--bar { --wg-app-max: 780px; }
+  #app .app-shell > .page:not(.home,.orders-page) { max-width: 780px; margin-inline: auto; }
+}
+@media (min-width: 1080px) {
+  #app .dish-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}

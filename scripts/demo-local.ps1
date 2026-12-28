@@ -19,6 +19,7 @@ try {
       java -jar winggo-server/system-provider/target/winggo-server.jar --server.address=127.0.0.1 --server.port=8081
     }
     {$_ -in 'pc','mobile'} {
+      $env:VITE_WORKSPACE_PORT='5175'
       $env:VITE_API_TARGET='http://127.0.0.1:8081'
       $port=if ($Action -eq 'pc') {5175} else {5174}
       Set-Location "winggo-$Action-web"

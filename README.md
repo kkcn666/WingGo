@@ -2,13 +2,21 @@
 
 # 翼递WingGo无人机外卖配送平台
 
+## 电脑和手机使用同一套业务功能
+
+在这台已配置演示数据库的 Windows 电脑上，双击项目根目录的 `启动WingGo.cmd`。打开 [消费者点餐](http://127.0.0.1:5174/login) 或 [商家与管理员工作台](http://127.0.0.1:5175/login)。两个登录页都能切换入口。商家与管理员用独立浏览器会话同时演示，避免同一工作台会话切换身份。
+
+真机演示前先双击 `关闭WingGo.cmd`，用电脑和手机连接同一可信 Wi-Fi，再双击 `启动WingGo真机演示.cmd`。手机打开窗口显示的电脑局域网地址。5174 用于点餐，5175 用于工作台。请勿在手机上输入 127.0.0.1。该模式会把开发服务器及演示入口开放给同网设备，仅用于可信教学网络。结束后运行关闭脚本。切换网络模式后请重新登录。
+
+双端验收材料位于本机的 `提交文件/双端验收`。
+
 ## 环境与启动
 Java 17 或 21（目标 17），Maven 3.9，Node.js 24，MySQL Community 8.0，Redis 7.2，Nginx。使用独立教学环境，禁止接入生产数据。
 1. 在空白 MySQL 实例依序导入 database/schema.sql、database/seed.sql。脚本会删除重建业务表，已有数据先备份。给应用账号授予 winggo 库所需权限。启动本机 Redis 7.2。
 2. 设置环境变量 WINGGO_DB_USER、WINGGO_DB_PASSWORD、WINGGO_JWT_SECRET（至少32字节随机值）。默认地址 127.0.0.1，MySQL 3306、Redis 6379。可设置 WINGGO_DB_PORT 和 WINGGO_REDIS_PORT。
 3. 源码根执行 mvn -DskipTests package，然后 java -jar winggo-server/system-provider/target/winggo-server.jar。可部署包直接执行 java -jar winggo-server.jar。默认 8080。访问 http://127.0.0.1:8080/api/v1/health 同时检查 database、redis。
 4. 源码版进入 winggo-pc-web 和 winggo-mobile-web 各运行 npm ci、npm run dev。分别访问 5173 和 5174。若使用 scripts/backend-run.ps1，其演示默认端口是8081、数据库3307，须相应设置 VITE_API_TARGET。-SkipBuild 仅复用新模块产物。
-5. 生产构建在两个前端目录分别 npm run build。PC 的 dist 内容放入 www，H5 的 dist 内容放入 www/m。可部署包已包含 www。将 www 放入 /var/www/winggo/，按 deploy/nginx.conf 配置站点并检查 nginx -t。入口为 / 与 /m/，反代 /api/，默认上游8080。
+5. 生产构建在两个前端目录分别 npm run build。工作台的 dist 内容放入 www，点餐平台的 dist 内容放入 www/m。可部署包已包含 www。将 www 放入 /var/www/winggo/，按 deploy/nginx.conf 配置站点并检查 nginx -t。入口为 / 与 /m/，反代 /api/，默认上游8080。
 6. 在本机演示登录页选择 admin、merchant1 或 customer1 并一键填入。消费者下单，商家接单出餐，管理员选择候选、派单并按界面推进，消费者确认收货和评价。演示数据和口令仅限隔离教学环境。
 ## 验证
 源码根执行 python scripts/verify_routes.py。执行 mvn "-Dtest=*UnitTest" "-Dsurefire.failIfNoSpecifiedTests=false" test。移动端运行 npm test，PC 运行 node qa/marginSort.mjs。全量 mvn test 需独立空库 winggo_test 及 Redis DB15，测试会重建数据。设置 WINGGO_TEST_DB_PORT、WINGGO_TEST_DB_USER、WINGGO_TEST_DB_PASSWORD 和 WINGGO_TEST_REDIS_PORT 后再运行。

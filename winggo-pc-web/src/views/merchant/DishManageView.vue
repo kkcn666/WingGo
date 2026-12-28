@@ -302,7 +302,7 @@ async function toggleDishStatus(row: DishVO): Promise<void> {
   try {
     await ElMessageBox.confirm(
       enabling
-        ? `上架后顾客可在移动端看到并购买「${row.name}」，确认上架？`
+        ? `上架后顾客可在点餐平台看到并购买「${row.name}」，确认上架？`
         : `下架后顾客将无法购买「${row.name}」（历史订单快照不受影响），确认下架？`,
       enabling ? '上架菜品' : '下架菜品',
       { confirmButtonText: enabling ? '确认上架' : '确认下架', cancelButtonText: '取消', type: 'warning' },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workspaceEntry } from '@/workspace'
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showDialog, showFailToast, showSuccessToast, showToast } from 'vant'
@@ -57,14 +58,16 @@ async function onSubmit(): Promise<void> {
   try {
     const result = await auth.login({ account: account.value.trim(), password: password.value })
     if (result.user.role !== 'CUSTOMER') {
-      // 移动端仅面向消费者：清出非消费者会话并提示前往 PC 端
+      // 点餐平台仅面向消费者：清出非消费者会话并提示前往工作台
       await auth.logout()
-      void showDialog({
-        title: '请使用 PC 端登录',
-        message: `「${result.user.nickname || result.user.username}」是${result.user.roleLabel || '非消费者'}账号，移动端仅支持消费者登录。\n请前往 PC 端工作台登录使用。`,
-        confirmButtonText: '知道了',
+      await showDialog({
+        title: '请使用工作台登录',
+        message: `「${result.user.nickname || result.user.username}」是${result.user.roleLabel || '非消费者'}账号，点餐平台仅支持消费者登录。\n请前往工作台登录使用。`,
+        confirmButtonText: '进入工作台',
+        showCancelButton: true,
+        cancelButtonText: '留在这里',
         confirmButtonColor: '#0E8C82',
-      }).catch(() => undefined)
+      }).then(() => window.location.assign(workspaceEntry)).catch(() => undefined)
       return
     }
     showSuccessToast('登录成功')
@@ -107,13 +110,13 @@ async function onSubmit(): Promise<void> {
     <main class="auth-panel">
       <div class="auth-panel__head">
         <h2>欢迎回来</h2>
-        <p>登录后继续你的低空外卖旅程</p>
+        <p>消费者点餐 · <a class="workspace-link" :href="workspaceEntry">商家与管理员入口 →</a></p>
       </div>
 
       <div v-if="notice === 'role'" class="auth-panel__notices">
         <p class="form-error" role="alert">
           <van-icon name="warning-o" />
-          <span>仅支持消费者账号，商家和管理员请使用 PC 端。</span>
+          <span>商家与管理员请切换到工作台登录。</span>
         </p>
       </div>
       <div v-else-if="redirectTarget" class="auth-panel__notices">
@@ -208,7 +211,7 @@ async function onSubmit(): Promise<void> {
           <span>账号 <code>{{ DEMO_ACCOUNT }}</code></span>
           <span>密码 <code>{{ DEMO_PASSWORD }}</code></span>
         </div>
-        <p class="demo-card__note">仅支持消费者账号，商家和管理员请使用 PC 端。</p>
+        <p class="demo-card__note">商家与管理员请切换到工作台登录。</p>
       </section>
 
       <p class="auth-switch">还没有账号？<router-link :to="registerLink">立即注册</router-link></p>

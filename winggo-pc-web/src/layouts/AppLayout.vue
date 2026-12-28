@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { customerEntry } from '@/utils/customerEntry'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -105,7 +106,8 @@ async function handleLogout(): Promise<void> {
 }
 
 async function handleUserCommand(command: string | number | object): Promise<void> {
-  if (command === 'logout') await handleLogout()
+  if (command === 'customer') window.location.assign(customerEntry)
+  else if (command === 'logout') await handleLogout()
   else if (command === 'shop') await router.push('/merchant/shop')
   else if (command === 'overview') await router.push('/admin/overview')
 }
@@ -247,6 +249,7 @@ onBeforeUnmount(() => {
               <el-dropdown-item v-if="auth.isMerchant" command="shop">
                 <el-icon><Shop /></el-icon>店铺信息
               </el-dropdown-item>
+              <el-dropdown-item command="customer"><el-icon><Shop /></el-icon>消费者点餐</el-dropdown-item>
               <el-dropdown-item divided command="logout" :disabled="loggingOut">
                 <el-icon><SwitchButton /></el-icon>退出登录
               </el-dropdown-item>

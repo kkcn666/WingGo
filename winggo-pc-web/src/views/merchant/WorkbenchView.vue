@@ -133,7 +133,7 @@ const emptyDescription = computed(() => {
   if (activeTab.value === 'WAIT_ACCEPT') return '顾客下单后会立即出现在这里，请保持关注并及时接单。'
   if (activeTab.value === 'ACCEPTED') return '接单后的订单会进入备餐中，备餐完成后请及时上报出餐。'
   if (activeTab.value) return '可以切换其他状态分类查看本店订单。'
-  return '顾客在移动端下单后，订单会实时出现在接单工作台。'
+  return '顾客在点餐平台下单后，订单会实时出现在接单工作台。'
 })
 
 function waitInfo(order: OrderSummaryVO): { text: string; urgent: boolean } | null {

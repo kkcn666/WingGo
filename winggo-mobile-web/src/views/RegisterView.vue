@@ -74,8 +74,8 @@ async function onSubmit(): Promise<void> {
     if (result.user.role !== 'CUSTOMER') {
       await auth.logout()
       void showDialog({
-        title: '请使用 PC 端登录',
-        message: '当前账号不是消费者账号，移动端仅支持消费者登录。请前往 PC 端工作台使用。',
+        title: '请使用工作台登录',
+        message: '当前账号不是消费者账号，点餐平台仅支持消费者登录。请前往工作台使用。',
         confirmButtonText: '知道了',
         confirmButtonColor: '#0E8C82',
       }).catch(() => undefined)

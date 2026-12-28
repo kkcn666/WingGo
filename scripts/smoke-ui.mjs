@@ -9,6 +9,7 @@
  * 用法（前置：8081 后端运行、8088 nginx 已由 deploy/verify-nginx-wsl.sh 启动、演示库干净 seed）：
  *   node scripts/smoke-ui.mjs --reset        # 先重置 winggo 演示库 + 清 Redis，再走完整双端流程
  *   node scripts/smoke-ui.mjs                # 直接对当前演示库执行（需为干净 seed）
+ * 可设置 WINGGO_VIEWPORT=desktop 或 phone，让三个角色在同一尺寸完整演示。请仅使用隔离的测试库。
  * 环境变量：WINGGO_UI_BASE（默认 http://127.0.0.1:8088）、WINGGO_API_BASE（默认 http://127.0.0.1:8081/api/v1）、
  *           CHROME_PATH、WINGGO_UI_OUT（默认 docs/screenshots）、WINGGO_UI_JSON（默认 scripts/logs/ui-smoke-result.json）
  *
@@ -44,14 +45,33 @@ const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Applic
 const SHOT_DIR = resolve(ROOT, process.env.WINGGO_UI_OUT || 'docs/screenshots');
 const JSON_OUT = resolve(ROOT, process.env.WINGGO_UI_JSON || 'scripts/logs/ui-smoke-result.json');
 const MYSQL = process.env.WINGGO_MYSQL || 'C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe';
-const STAMP = '20261220';
+const mode = process.env.WINGGO_VIEWPORT || 'mixed';
+if (!['desktop','phone','mixed'].includes(mode)) throw new Error('未知视口模式');
+const STAMP = new Date().toISOString().slice(0,10).replaceAll('-', '') + '-' + mode;
+const desktop = { viewport: { width: 1440, height: 900 } };
+const phone = { viewport: { width: 375, height: 812 }, screen: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const business = mode === 'phone' ? phone : desktop;
+const customer = mode === 'desktop' ? desktop : phone;
+const context = { locale: 'zh-CN', timezoneId: 'Asia/Shanghai' };
+async function jump(page, name, section) {
+  await page.locator('.dispatch-jump').getByRole('button', { name }).tap();
+  await page.waitForFunction(id => {
+    const y = document.getElementById(id).getBoundingClientRect().top;
+    return y >= 104 && y < innerHeight;
+  }, 'dispatch-' + section, { timeout: 3000 });
+}
+async function openNavigation(page) {
+  if (business === phone) await page.getByRole('button', { name: '打开导航' }).click();
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 mkdirSync(SHOT_DIR, { recursive: true });
 mkdirSync(dirname(JSON_OUT), { recursive: true });
 
 const report = {
-  script: 'scripts/smoke-ui.mjs', kind: 'REAL backend + production build + nginx; no route interception; writes demo DB',
+  script: 'scripts/smoke-ui.mjs', kind: 'REAL backend + production build; no route interception; writes demo DB',
+  mode, workspaceViewport: business.viewport, customerViewport: customer.viewport,
   startedAt: new Date().toISOString(), uiBase: BASE, apiBase: API, chrome: CHROME,
   steps: [], checks: {}, screenshots: [], layouts: [], console: { consoleErrors: [], pageErrors: [], badResponses: [] },
   failure: null, finishedAt: null,
@@ -136,6 +156,7 @@ async function layout(page, label, requireNoBroken = true) {
       imageCount: imgs.length, title: document.title,
     };
   });
+  label = label.replace(/-(375|1440)$/, "-" + r.innerWidth);
   report.layouts.push({ label, ...r });
   assert(r.scrollWidth <= r.innerWidth + 1, `${label} 横向溢出：scrollWidth=${r.scrollWidth} innerWidth=${r.innerWidth}`);
   if (requireNoBroken) assert(r.brokenImages.length === 0, `${label} 图片加载失败：${JSON.stringify(r.brokenImages)}`);
@@ -146,7 +167,7 @@ async function shot(page, name, { fullPage = false } = {}) {
   await sleep(250);
   await page.screenshot({ path: file, fullPage });
   const buf = readFileSync(file);
-  report.screenshots.push({ file: `docs/screenshots/${STAMP}-${name}.png`, bytes: buf.length, sha256: createHash('sha256').update(buf).digest('hex').slice(0, 16), at: new Date().toISOString(), viewport: page.viewportSize() });
+  report.screenshots.push({ file: `${STAMP}-${name}.png`, bytes: buf.length, sha256: createHash('sha256').update(buf).digest('hex').slice(0, 16), at: new Date().toISOString(), viewport: page.viewportSize() });
   return file;
 }
 async function closeAuditDrawer(page) {
@@ -207,12 +228,12 @@ try {
   eq(dash0.overview.totalOrders, 17, '前置：演示库应为干净 seed（17 单）');
   eq(dash0.overview.exceptionOrders, 1, '前置：seed 异常订单 1 单');
   report.checks.preSeed = { totalOrders: dash0.overview.totalOrders, completed: dash0.overview.completedOrders, exception: dash0.overview.exceptionOrders };
-  console.log(`[pre] 干净 seed：${dash0.overview.totalOrders} 单；health redis=UP；nginx=${BASE}`);
+  console.log(`[pre] 干净 seed：${dash0.overview.totalOrders} 单；health redis=UP；base=${BASE}`);
 
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const pcCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
-  const pcAdminCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
-  const mCtx = await browser.newContext({ viewport: { width: 375, height: 812 }, screen: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
+  const pcCtx = await browser.newContext({ ...business, ...context });
+  const pcAdminCtx = await browser.newContext({ ...business, ...context });
+  const mCtx = await browser.newContext({ ...customer, ...context });
   const mobile = await mCtx.newPage(); track(mobile, 'mobile');
   const pcMerchant = await pcCtx.newPage(); track(pcMerchant, 'pc-merchant');
   // 管理员与商家使用独立浏览器上下文（不同登录身份不共享 localStorage，避免商家页轮询携带管理员 token 产生 403 噪声）
@@ -222,8 +243,13 @@ try {
   let createdId = 0, orderNo = '', excId = 0, excNo = '';
   const views = {};
 
-  /* ======================= [1] 移动端：登录 → 首页 → 加购 → 结算 → 下单 ======================= */
-  await step('移动 customer1 登录 → 首页 7 菜/1 商家；375px 无横向溢出、图片无失败；首页真实数据', async () => {
+  /* ======================= [1] 点餐平台：登录 → 首页 → 加购 → 结算 → 下单 ======================= */
+  await step('消费者 customer1 登录 → 首页 7 菜/1 商家；无横向溢出、图片无失败；首页真实数据', async () => {
+    await goto(mobile, BASE + '/login');
+    await mobile.locator('.lp-sub a').click();
+    await mobile.waitForURL(M + '/login');
+    await mobile.locator('.workspace-link').click();
+    await mobile.waitForURL(BASE + '/login');
     await mobileLogin(mobile);
     eq(await mobile.locator('.dish-card').count(), 7, '首页菜品卡片数');
     eq(await mobile.locator('.merchant-pill').count(), 2, '商家 pill（全部+1家）');
@@ -233,12 +259,16 @@ try {
     assert(l.imageCount > 0, '首页应有图片');
     const tok = await mobile.evaluate(() => localStorage.getItem('winggo_mobile_token'));
     assert(tok && tok.split('.').length === 3, '未写入真实 JWT');
+    await mobile.locator('.van-toast:visible').first().waitFor({ state: 'hidden' });
+    const columns = await mobile.locator('.dish-list').evaluate(el => getComputedStyle(el).gridTemplateColumns);
+    if (customer === desktop) eq(columns.split(' ').length, 3, '宽屏菜单列数');
+    else eq(columns, 'none', '窄屏菜单单列');
     await shot(mobile, 'mobile-01-home');
     report.checks.home = { dishCards: 7, merchantPills: 2, images: l.imageCount, tokenSegments: 3 };
-    return `7 菜 · 2 商家 pill · 图片 ${l.imageCount} 张 · 无溢出`;
+    return `7 道菜 · 全部商家和 1 家店铺 · 图片 ${l.imageCount} 张 · 无溢出`;
   });
 
-  await step('移动端：点击「黑椒牛肉卷饼」→ 详情 → 加入购物车（1 份）→ 购物车 → 结算页（默认地址+备注）', async () => {
+  await step('点餐平台：点击「黑椒牛肉卷饼」→ 详情 → 加入购物车（1 份）→ 购物车 → 结算页（默认地址+备注）', async () => {
     await mobile.locator('.dish-card').filter({ hasText: '黑椒牛肉卷饼' }).first().click();
     await mobile.waitForURL(/\/m\/dish\/3/, { timeout: 10000 });
     await mobile.locator('.dish-title').waitFor();
@@ -263,7 +293,7 @@ try {
     return '黑椒牛肉卷饼 ×1 · 默认地址 · 备注已填 · 无溢出';
   });
 
-  await step('移动端提交订单：真实 POST /orders → 跳转订单追踪 #18，WAIT_ACCEPT、¥22.50、520g，API 复核一致', async () => {
+  await step('点餐平台提交订单：真实 POST /orders → 跳转订单追踪 #18，WAIT_ACCEPT、¥22.50、520g，API 复核一致', async () => {
     await mobile.locator('.checkout-bar__cta').click();
     await mobile.waitForURL(/\/m\/orders\/(\d+)(\?.*)?$/, { timeout: 15000 });
     createdId = Number(/\/m\/orders\/(\d+)/.exec(mobile.url())[1]);
@@ -281,8 +311,8 @@ try {
     return `#${createdId} ${orderNo} ¥${o.totalAmount} / ${o.totalWeightGrams}g；真实 POST 写入`;
   });
 
-  /* ======================= [2] PC 商家：接单 → 出餐 ======================= */
-  await step('PC merchant1 登录工作台 → 新订单卡片（待接单）→ 点击「接单」→ 状态变为已接单/可上报出餐 → API=ACCEPTED', async () => {
+  /* ======================= [2] 工作台 商家：接单 → 出餐 ======================= */
+  await step('工作台 merchant1 登录工作台 → 新订单卡片（待接单）→ 点击「接单」→ 状态变为已接单/可上报出餐 → API=ACCEPTED', async () => {
     await pcLogin(pcMerchant, 'merchant1', /\/merchant\/workbench/);
     await pcMerchant.locator('.wb-card').first().waitFor();
     const card = pcMerchant.locator('.wb-card').filter({ hasText: orderNo }).first();
@@ -291,6 +321,7 @@ try {
     assert(txt.includes('待接单'), `新订单卡片状态应为待接单：${txt.slice(0, 120)}`);
     assert(txt.includes('林小满'), '卡片缺少顾客信息');
     await layout(pcMerchant, 'pc-merchant-workbench-1440');
+    await shot(pcMerchant, 'merchant-01-workbench');
     await card.getByRole('button', { name: '接单', exact: true }).click();
     const acceptBox = await confirmBox(pcMerchant, '确认接单');
     assert(acceptBox.includes('确认接单'), `接单二次确认弹窗内容异常：${acceptBox}`);
@@ -301,7 +332,7 @@ try {
     return `接单成功 → ACCEPTED @${o.acceptedAt}`;
   });
 
-  await step('PC merchant1 点击「上报出餐」→ API=READY；移动端不刷新、2 秒轮询自动变为「等待无人机派单」', async () => {
+  await step('工作台 merchant1 点击「上报出餐」→ API=READY；点餐平台不刷新、2 秒轮询自动变为「等待无人机派单」', async () => {
     const card = pcMerchant.locator('.wb-card').filter({ hasText: orderNo }).first();
     await card.getByRole('button', { name: '上报出餐', exact: false }).click();
     const readyBox = await confirmBox(pcMerchant, '确认上报出餐');
@@ -313,11 +344,11 @@ try {
     await waitHero(mobile, '等待无人机派单', 13000);
     const syncMs = Date.now() - t0;
     report.checks.merchantReady = { status: o.status, readyAt: o.readyAt, mobileSyncMs: syncMs };
-    return `READY；移动端 ${syncMs}ms 内轮询到「等待无人机派单」`;
+    return `READY；点餐平台 ${syncMs}ms 内轮询到「等待无人机派单」`;
   });
 
-  /* ======================= [3] PC 管理员：概览 → 订单 → 调度中心 ======================= */
-  await step('PC admin 登录 → 运营概览（累计 18 单；待派 5）→ 截图；订单总览 18 单且含新订单', async () => {
+  /* ======================= [3] 工作台 管理员：概览 → 订单 → 调度中心 ======================= */
+  await step('工作台 admin 登录 → 运营概览（累计 18 单；待派 5）→ 截图；订单总览 18 单且含新订单', async () => {
     await pcLogin(pcAdmin, 'admin', /\/admin\/overview/);
     // 概览的「实时待派队列」只展示前 4 条（新单按 readyAt 排在末尾，不在该预览里），故此处核验 KPI。
     try {
@@ -334,6 +365,7 @@ try {
     await layout(pcAdmin, 'pc-overview-1440');
     await shot(pcAdmin, 'pc-01-overview');
     views.overview = ovt.slice(0, 600);
+    await openNavigation(pcAdmin);
     await pcAdmin.locator('.app-sidebar a[href="/admin/orders"]').click();
     await pcAdmin.waitForURL(/\/admin\/orders/, { timeout: 10000 });
     await pcAdmin.locator('.el-table__body tbody tr').first().waitFor();
@@ -346,7 +378,8 @@ try {
     return `概览 18 单/待派 5；订单总览 ${rows} 行（每页 10）且含 ${orderNo}`;
   });
 
-  await step('PC 调度中心：选中新订单 → 候选解释（7 架/3 架满足；DRN-001→DRN-004→DRN-002；展开 7 架含电量/载重/状态/机巢原因）', async () => {
+  await step('工作台 调度中心：选中新订单 → 候选解释（7 架/3 架满足；DRN-001→DRN-004→DRN-002；展开 7 架含电量/状态/机巢原因）', async () => {
+    await openNavigation(pcAdmin);
     await pcAdmin.locator('.app-sidebar a[href="/admin/dispatch"]').click();
     await pcAdmin.waitForURL(/\/admin\/dispatch/, { timeout: 10000 });
     await pcAdmin.locator('.queue-item').first().waitFor();
@@ -354,7 +387,7 @@ try {
     await item.waitFor({ timeout: 10000 });
     await item.click();
     await pcAdmin.locator('.cand-panel').waitFor();
-    await waitSelText(pcAdmin, '.cand-panel', '3 架满足条件', 10000);
+    await waitSelText(pcAdmin, '.cand-panel', '3 架可派遣', 10000);
     const before = (await pcAdmin.locator('.cand-panel').innerText()).replace(/\s+/g, ' ');
     assert(before.includes('DRN-001') && before.includes('DRN-004') && before.includes('DRN-002'), '候选列表缺 DRN-001/004/002');
     await pcAdmin.locator('.cand-more').click();
@@ -363,13 +396,14 @@ try {
     for (const reason of ['电量不足', '状态非待命', '机巢已停用']) assert(all.includes(reason), `未展示未通过原因：${reason}`);
     await pcAdmin.evaluate(() => window.scrollTo(0, 0));
     await layout(pcAdmin, 'pc-dispatch-candidates-1440');
+    if (business === phone) await jump(pcAdmin, '选机派单', 'side');
     await shot(pcAdmin, 'pc-03-dispatch-candidates');
     views.candidates = all.slice(0, 900);
     report.checks.candidates = { eligibleCount: 3, total: 7, ranked: ['DRN-001', 'DRN-004', 'DRN-002'], reasonsShown: ['电量不足', '状态非待命', '机巢已停用'] };
-    return '3/7 满足；展开后 7 架与 4 类原因均可见';
+    return '3/7 满足；展开后 7 架与 3 类原因均可见';
   });
 
-  await step('PC 调度中心点击「自动派单」→ 成功提示 + 返回 DRN-001/任务号；订单 ASSIGNED、无人机 LOADING、按钮「装餐完成 · 起飞」', async () => {
+  await step('工作台 调度中心点击「自动派单」→ 成功提示 + 返回 DRN-001/任务号；订单 ASSIGNED、无人机 LOADING、按钮「装餐完成 · 起飞」', async () => {
     await pcAdmin.locator('.auto-btn').click();
     await waitSelText(pcAdmin, '.advance-btn', '装餐完成 · 起飞', 12000);
     const toast = (await pcAdmin.locator('.el-message').allInnerTexts()).join(' | ');
@@ -378,12 +412,13 @@ try {
     eq(o.status, 'ASSIGNED', '派单后订单状态'); eq(o.droneId, 1, 'droneId'); eq(o.droneStatus, 'LOADING', 'droneStatus'); eq(o.taskStatus, 'LOADING', 'taskStatus');
     await sleep(900);
     await pcAdmin.evaluate(() => window.scrollTo(0, 0));
+    if (business === phone) await jump(pcAdmin, '配送控制', 'control');
     await shot(pcAdmin, 'pc-04-dispatch-assigned');
     report.checks.dispatch = { droneCode: 'DRN-001', taskNo: o.task?.taskNo || '', orderStatus: o.status, droneStatus: o.droneStatus, toast };
     return `DRN-001 · ${o.task?.taskNo || ''}；订单 ASSIGNED / LOADING`;
   });
 
-  await step('PC「装餐完成 · 起飞」二次确认 → 三线 DELIVERING（轨迹 9/16=56%，电量约 74.45%）→ 截图；移动端 2s 轮询看到「无人机配送中」+ 轨迹地图', async () => {
+  await step('工作台「装餐完成 · 起飞」二次确认 → 三线 DELIVERING（轨迹 9/16=56%，电量约 74.45%）→ 截图；点餐平台 2s 轮询看到「无人机配送中」+ 轨迹地图', async () => {
     await pcAdmin.locator('.advance-btn').first().click();
     const box = await confirmBox(pcAdmin, '装餐完成 · 起飞');
     assert(box.includes('确认装餐完成并起飞'), `二次确认弹窗内容异常：${box}`);
@@ -393,6 +428,7 @@ try {
     near(t.drone.batteryPercent, 74.45, 0.06, '电量约 74.45');
     await sleep(800);
     await layout(pcAdmin, 'pc-dispatch-delivering-1440');
+    if (business === phone) await jump(pcAdmin, '地图', 'map');
     await shot(pcAdmin, 'pc-04-dispatch-delivering');
     const t0 = Date.now();
     await waitHero(mobile, '无人机配送中', 14000);
@@ -406,16 +442,16 @@ try {
       progress: document.querySelector('.track-hero__ring-value')?.textContent?.trim() || '',
       battery: document.querySelector('.drone-card__battery-head strong')?.textContent?.trim() || '',
     }));
-    eq(map.route, 1, '移动地图完整航线'); eq(map.traveled, 1, '移动地图已走路迹'); eq(map.current, 1, '移动地图当前位置'); eq(map.markers, 3, '移动地图标记数'); eq(map.legend, 6, '移动地图图例数');
-    assert(map.hero.includes('无人机配送中'), `移动端 hero 未更新：${map.hero}`);
+    eq(map.route, 1, '点餐地图完整航线'); eq(map.traveled, 1, '点餐地图已走路迹'); eq(map.current, 1, '点餐地图当前位置'); eq(map.markers, 3, '点餐地图标记数'); eq(map.legend, 6, '点餐地图图例数');
+    assert(map.hero.includes('无人机配送中'), `点餐平台 hero 未更新：${map.hero}`);
     await mobile.evaluate(() => window.scrollTo(0, 0));
     await layout(mobile, 'mobile-tracking-delivering-375');
     await shot(mobile, 'mobile-03-tracking-delivering', { fullPage: true });
     report.checks.deliveringSync = { mobileSyncMs: syncMs, ...map, apiProgress: t.progressPercent, battery: t.drone.batteryPercent };
-    return `PC DELIVERING 9/16=56%；移动端 ${syncMs}ms 内看到配送中/地图（航线1 航迹1 当前位置1 标记3 图例6）`;
+    return `工作台 DELIVERING 9/16=56%；点餐平台 ${syncMs}ms 内看到配送中/地图（航线1 航迹1 当前位置1 标记3 图例6）`;
   });
 
-  await step('PC 打开「轨迹与时间线」抽屉：2 秒实时轮询、航迹进度 56%（9/16）、DRN-001、电量/任务/时间线可见 → 截图并关闭', async () => {
+  await step('工作台 打开「轨迹与时间线」抽屉：2 秒实时轮询、航迹进度 56%（9/16）、DRN-001、电量/任务/时间线可见 → 截图并关闭', async () => {
     await pcAdmin.getByRole('button', { name: '轨迹与时间线', exact: false }).click();
     const drawer = pcAdmin.locator('.el-drawer').filter({ hasText: '轨迹追踪' }).last();
     await drawer.waitFor({ state: 'visible', timeout: 8000 });
@@ -431,7 +467,7 @@ try {
     return '抽屉含 2 秒轮询 / 56%（9/16）/ DRN-001 / 任务 / 时间线 / 模拟声明';
   });
 
-  await step('PC「到达上空 · 开始降落」→ 无人机/任务 LANDING、订单仍 DELIVERING（轨迹 11/16=69%）；再「确认送达」→ 订单 DELIVERED、无人机 RETURNING', async () => {
+  await step('工作台「到达上空 · 开始降落」→ 无人机/任务 LANDING、订单仍 DELIVERING（轨迹 11/16=69%）；再「确认送达」→ 订单 DELIVERED、无人机 RETURNING', async () => {
     await pcAdmin.locator('.advance-btn').first().click();
     await confirmBox(pcAdmin, '到达上空 · 开始降落');
     await waitSelText(pcAdmin, '.advance-btn', '确认送达', 12000);
@@ -446,11 +482,11 @@ try {
     await waitHero(mobile, '无人机返航中', 14000);
     await mobile.locator('.od-bar').getByRole('button', { name: /确认收货/ }).waitFor({ timeout: 8000 });
     report.checks.landingAndDelivered = { landing: { drone: 'LANDING', traveled: 11, progress: 69, battery: t1.drone.batteryPercent }, delivered: { order: 'DELIVERED', drone: 'RETURNING' }, mobileHero: '无人机返航中' };
-    return 'LANDING 11/16=69%（电量约 72.95%）→ DELIVERED/RETURNING；移动端看到返航中与确认收货';
+    return 'LANDING 11/16=69%（电量约 72.95%）→ DELIVERED/RETURNING；点餐平台看到返航中与确认收货';
   });
 
-  /* ======================= [4] 移动端：确认收货 → 评价 ======================= */
-  await step('移动端点击「确认收货」→ 弹窗确认 → 订单 COMPLETED、出现「去评价」；截图已送达/完成态', async () => {
+  /* ======================= [4] 点餐平台：确认收货 → 评价 ======================= */
+  await step('点餐平台点击「确认收货」→ 弹窗确认 → 订单 COMPLETED、出现「去评价」；截图已送达/完成态', async () => {
     await mobile.locator('.od-bar').getByRole('button', { name: /确认收货/ }).click();
     const dlg = mobile.locator('.van-dialog');
     await dlg.waitFor({ state: 'visible', timeout: 6000 });
@@ -466,7 +502,7 @@ try {
     return `COMPLETED @${o.completedAt}；出现「去评价」`;
   });
 
-  await step('移动端评价：5 星 + 标签（餐品美味/无人机很酷/配送准时）+ 文字 → 提交 → 已评价；API 复核 rating=5 / tags / reviewed=true；详情出现 5.0 评价卡', async () => {
+  await step('点餐平台评价：5 星 + 标签（餐品美味/无人机很酷/配送准时）+ 文字 → 提交 → 已评价；API 复核 rating=5 / tags / reviewed=true；详情出现 5.0 评价卡', async () => {
     await mobile.locator('.od-bar .wg-btn--accent').click();
     await mobile.waitForURL(new RegExp(`/m/review/${createdId}`), { timeout: 10000 });
     await mobile.locator('.review-form').waitFor();
@@ -496,7 +532,7 @@ try {
   });
 
   /* ======================= [5] PC：返航 → 充电完成；机队终态一致 ======================= */
-  await step('PC「确认返航到位」→ CHARGING（16/16=100%，电量约 57.35%）；「充电完成 · 恢复待命」→ 无人机 STANDBY/100%/载重 0/任务 COMPLETED；无合法推进按钮', async () => {
+  await step('工作台「确认返航到位」→ CHARGING（16/16=100%，电量约 57.35%）；「充电完成 · 恢复待命」→ 无人机 STANDBY/100%/载重 0/任务 COMPLETED；无合法推进按钮', async () => {
     await waitSelText(pcAdmin, '.advance-btn', '确认返航到位', 12000);
     await pcAdmin.locator('.advance-btn').first().click();
     await confirmBox(pcAdmin, '确认返航到位');
@@ -516,7 +552,7 @@ try {
   });
 
   /* ======================= [6] PC：异常登记 → 恢复 → 再登记 → 关闭 ======================= */
-  await step('PC 调度中心异常闭环：待派订单登记异常（必填原因）→ EXCEPTION 可恢复 →「恢复为待派单」→ READY 重新出现候选 → 再次登记异常 →「关闭异常并取消订单」→ CANCELLED + 模拟退款', async () => {
+  await step('工作台 调度中心异常闭环：待派订单登记异常（必填原因）→ EXCEPTION 可恢复 →「恢复为待派单」→ READY 重新出现候选 → 再次登记异常 →「关闭异常并取消订单」→ CANCELLED + 模拟退款', async () => {
     const pending = await api('GET', '/admin/dispatch/pending', apiTok.admin);
     assert(pending.length >= 1, '待派队列为空，无法执行异常闭环');
     excId = pending[0].id; excNo = pending[0].orderNo;
@@ -569,7 +605,8 @@ try {
   });
 
   /* ======================= [7] PC：审核 / 机队 / 看板 ======================= */
-  await step('PC 商家审核：打开 merchant2「巷口热卤·西区店」待审核抽屉 → 选择通过 + 审核意见 → 提交 → 已通过；API=APPROVED', async () => {
+  await step('工作台 商家审核：打开 merchant2「巷口热卤·西区店」待审核抽屉 → 选择通过 + 审核意见 → 提交 → 已通过；API=APPROVED', async () => {
+    await openNavigation(pcAdmin);
     await pcAdmin.locator('.app-sidebar a[href="/admin/merchants"]').click();
     await pcAdmin.waitForURL(/\/admin\/merchants/, { timeout: 10000 });
     await pcAdmin.locator('.el-table__body tbody tr').first().waitFor();
@@ -591,7 +628,8 @@ try {
     return `merchant2 → APPROVED（${m.auditRemark || ''}）`;
   });
 
-  await step('PC 菜品审核：打开「酸梅汤」待审核抽屉 → 通过 + 审核意见 → 提交 → 已通过；API=APPROVED', async () => {
+  await step('工作台 菜品审核：打开「酸梅汤」待审核抽屉 → 通过 + 审核意见 → 提交 → 已通过；API=APPROVED', async () => {
+    await openNavigation(pcAdmin);
     await pcAdmin.locator('.app-sidebar a[href="/admin/dishes"]').click();
     await pcAdmin.waitForURL(/\/admin\/dishes/, { timeout: 10000 });
     await pcAdmin.locator('.el-table__body tbody tr').first().waitFor();
@@ -615,7 +653,8 @@ try {
     return `酸梅汤 #${dish.id} → APPROVED`;
   });
 
-  await step('PC 机队与机巢：3 座机巢 / 7 架无人机；机巢表与无人机页签真实渲染；截图', async () => {
+  await step('工作台 机队与机巢：3 座机巢 / 7 架无人机；机巢表与无人机页签真实渲染；截图', async () => {
+    await openNavigation(pcAdmin);
     await pcAdmin.locator('.app-sidebar a[href="/admin/fleet"]').click();
     await pcAdmin.waitForURL(/\/admin\/fleet/, { timeout: 10000 });
     await pcAdmin.locator('.fleet-tab').first().waitFor();
@@ -632,7 +671,8 @@ try {
     return '机巢 3 座 / 无人机 7 架；无人机页签含 DRN-001/006/007';
   });
 
-  await step('PC 数据看板：5 个 ECharts 画布；指标与 API 一致（18 单 / 完成 7 / 取消 3 / 异常 1）；手动刷新可用；截图', async () => {
+  await step('工作台 数据看板：5 个 ECharts 画布；指标与 API 一致（18 单 / 完成 7 / 取消 3 / 异常 1）；手动刷新可用；截图', async () => {
+    await openNavigation(pcAdmin);
     await pcAdmin.locator('.app-sidebar a[href="/admin/dashboard"]').click();
     await pcAdmin.waitForURL(/\/admin\/dashboard/, { timeout: 10000 });
     await pcAdmin.waitForFunction(() => document.querySelectorAll('canvas').length >= 5, { timeout: 15000 });
@@ -656,20 +696,19 @@ try {
     return `画布 ${canv} 个；18/7/3/1，今日 10 单；已完成率 ${d.overview.completionRate}%`;
   });
 
-  await step('控制台与布局终检：PC 1440 页面无横向溢出；移动 375 页面均无横向溢出/无破图；pageerror=0；console error=0；无 4xx/5xx 响应', async () => {
+  await step('控制台与布局终检：工作台页面无横向溢出；点餐页面均无横向溢出/无破图；pageerror=0；console error=0；无 4xx/5xx 响应', async () => {
     const pcBad = report.layouts.filter((x) => x.label.startsWith('pc-') && x.scrollWidth > x.innerWidth + 1);
     const mBad = report.layouts.filter((x) => x.label.startsWith('mobile-') && x.scrollWidth > x.innerWidth + 1);
-    eq(pcBad.length, 0, 'PC 横向溢出页面数'); eq(mBad.length, 0, '移动横向溢出页面数');
+    eq(pcBad.length, 0, '工作台 横向溢出页面数'); eq(mBad.length, 0, '点餐横向溢出页面数');
     const mobileLayouts = report.layouts.filter((x) => x.label.startsWith('mobile-'));
-    assert(mobileLayouts.length >= 6, '移动布局检查不足 6 页');
+    assert(mobileLayouts.length >= 6, '点餐布局检查不足 6 页');
     assert(report.console.pageErrors.length === 0, `pageerror: ${JSON.stringify(report.console.pageErrors)}`);
     assert(report.console.consoleErrors.length === 0, `console error: ${JSON.stringify(report.console.consoleErrors)}`);
     assert(report.console.badResponses.length === 0, `HTTP≥400 响应: ${JSON.stringify(report.console.badResponses)}`);
-    // 主 CTA 触控高度抽检（移动端 ≥44px 目标）
     report.checks.layouts = report.layouts.map((x) => ({ label: x.label, innerWidth: x.innerWidth, scrollWidth: x.scrollWidth }));
     report.checks.console = { pageErrors: 0, consoleErrors: 0, badResponses: 0 };
     report.checks.screenshots = report.screenshots.map((s) => s.file);
-    return `PC ${report.layouts.filter((x) => x.label.startsWith('pc-')).length} 页 + 移动 ${mobileLayouts.length} 页 无溢出；0 pageerror / 0 console error / 0 坏响应`;
+    return `工作台 ${report.layouts.filter((x) => x.label.startsWith('pc-')).length} 页 + 点餐 ${mobileLayouts.length} 页 无溢出；0 pageerror / 0 console error / 0 坏响应`;
   });
 
   report.result = 'PASS';

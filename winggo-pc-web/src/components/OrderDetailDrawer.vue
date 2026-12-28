@@ -198,7 +198,7 @@ function openTrace(): void {
           </div>
           <div v-else-if="detail.status === 'DELIVERED'" class="inline-alert is-info">
             <el-icon><Clock /></el-icon>
-            <div>餐品已送达，等待消费者在移动端确认收货；无人机返航 / 充电可继续在调度中心推进。</div>
+            <div>餐品已送达，等待消费者在点餐平台确认收货；无人机返航 / 充电可继续在调度中心推进。</div>
           </div>
 
           <!-- 商品明细 -->

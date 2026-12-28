@@ -268,7 +268,7 @@ onMounted(() => {
               v-else
               compact
               :title="isFiltered ? '没有找到符合条件的订单' : '暂无订单'"
-              :description="isFiltered ? '可以尝试调整订单号、状态或日期范围，或重置筛选后重新查询。' : '消费者在移动端下单后，订单会实时出现在这里。'"
+              :description="isFiltered ? '可以尝试调整订单号、状态或日期范围，或重置筛选后重新查询。' : '消费者在点餐平台下单后，订单会实时出现在这里。'"
             >
               <el-button v-if="isFiltered" size="small" @click="resetFilters">重置筛选</el-button>
             </EmptyState>

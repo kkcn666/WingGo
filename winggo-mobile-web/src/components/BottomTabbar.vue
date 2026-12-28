@@ -28,7 +28,7 @@ function go(to: string, key: string): void {
 </script>
 
 <template>
-  <nav class="tabbar-wrap" aria-label="底部主导航">
+  <nav class="tabbar-wrap" aria-label="点餐主导航">
     <div class="tabbar">
       <button
         v-for="tab in tabs"
@@ -114,5 +114,24 @@ function go(to: string, key: string): void {
 
 .tabbar__item.is-active .tabbar__icon {
   color: #ffcfa9;
+}
+@media (min-width: 768px) {
+  .tabbar-wrap {
+    position: sticky;
+    top: 0;
+    left: auto;
+    transform: none;
+    width: 100%;
+    padding: 8px 0;
+    background: var(--wg-bg);
+  }
+  .tabbar {
+    max-width: 460px;
+    margin: auto;
+    border-radius: 18px;
+    box-shadow: 0 2px 9px rgba(4,44,40,.08);
+  }
+  .tabbar__item { min-height: 44px; border-radius: 14px; }
+  .tabbar__label { font-size: 15px; }
 }
 </style>
